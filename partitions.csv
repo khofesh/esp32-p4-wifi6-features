@@ -1,0 +1,7 @@
+# Name,     Type, SubType, Offset,   Size,     Flags
+# The default NVS partition stays plain and holds no secrets.
+nvs,        data, nvs,     0x9000,   0x6000,
+phy_init,   data, phy,     0xF000,   0x1000,
+factory,    app,  factory, 0x10000,  0x400000,
+# Dedicated encrypted NVS partition for Wi-Fi credentials (HMAC-derived XTS keys).
+wifi_cred,  data, nvs,     0x410000, 0x6000,

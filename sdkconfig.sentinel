@@ -1,0 +1,2 @@
+# Test-only build overlay: the sentinel helper overwrites stored credentials.
+CONFIG_HWC_TEST_SENTINEL=y

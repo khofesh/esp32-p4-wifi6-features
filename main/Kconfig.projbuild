@@ -1,0 +1,13 @@
+menu "HW Verify test options"
+
+    config HWC_TEST_SENTINEL
+        bool "Build the sentinel credential-provisioning test helper"
+        default n
+        help
+            TEST ONLY. On boot this build overwrites the stored credentials
+            with a fixed, obviously fake record so the on-target harness can
+            prove that no part of a password appears in the serial capture.
+            NEVER use this build with real credentials. Enable it with
+            sdkconfig.sentinel, not in normal builds.
+
+endmenu

@@ -1,0 +1,3 @@
+# CI-only overrides on top of sdkconfig.defaults.
+# Never add SSID/password/PSK symbols here (FR-040).
+CONFIG_COMPILER_WARN_WRITE_STRINGS=y
