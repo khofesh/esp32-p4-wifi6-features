@@ -11,6 +11,9 @@
 `ESP32-P4-Platform/examples/esp-idf/09_sdmmc`, `ESP32-P4-Platform/examples/esp-idf/12_I2SCodec`,
 and `ESP32-P4-Platform/examples/esp-idf/10_wifistation`"
 
+**Amendment (2026-12-03)**: "for 001, add steps to store wifi credential safely so even ai agent
+can't read it"
+
 ## Overview
 
 A developer working with the Waveshare ESP32-P4-WIFI6 board needs to confirm three on-board
@@ -22,6 +25,11 @@ console, so a board can be brought up or regression-tested in minutes.
 The three reference examples (SDMMC, I2S codec, Wi-Fi station) are behavioral references only.
 This feature reproduces the checks they demonstrate, follows the project constitution, and makes
 the results machine-readable.
+
+The Wi-Fi credentials are secret, and that includes keeping them from AI coding assistants working
+in this repository. They never exist in the project's source, build configuration, build output or
+firmware image. A human enters them directly into the board, and the board keeps them in encrypted
+storage that cannot be read back.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -56,10 +64,60 @@ reason.
 
 ---
 
-### User Story 2 - Verify Wi-Fi Connection (Priority: P2)
+### User Story 2 - Provision Wi-Fi Credentials Without Exposing Them (Priority: P2)
 
-A developer configures the access point name and password at build time, flashes the firmware and
-watches the console. The firmware brings up the wireless co-processor, connects to the access
+A developer wants the board to join their Wi-Fi network without the password ever being visible to
+anyone or anything except themselves. That includes AI coding assistants that can read the
+project's files, run build commands and see their output.
+
+The developer flashes firmware that contains no credentials. In a terminal that they alone operate,
+they open the board's serial console and enter the provisioning command. The board asks for the
+network name and the password. The password is not echoed. The board stores both in encrypted
+on-device storage and confirms only "credentials stored" with the network name. From then on the
+board can report whether credentials are present and which network they are for. It never reveals
+the password: not through any command, log, status output or debug feature. The developer can erase
+the credentials at any time.
+
+**Why this priority**: The Wi-Fi check (Story 3) cannot run without credentials, and the developer
+explicitly requires that credentials be unreadable even by an AI agent. Getting this wrong leaks a
+real network password, which cannot be undone.
+
+**Independent Test**: Provision credentials on a board. Then (a) search the entire repository,
+build directory and firmware image for the password and confirm it is absent, (b) read the board's
+full serial output from boot through a successful Wi-Fi check and confirm the password never
+appears, and (c) read back the raw contents of the board's storage and confirm the password does
+not appear in plain text.
+
+**Acceptance Scenarios**:
+
+1. **Given** freshly built firmware, **When** the repository, build configuration, build output and
+   firmware image are searched, **Then** no Wi-Fi network name or password is found in any of them.
+2. **Given** a board with no stored credentials, **When** it boots, **Then** it reports "Wi-Fi
+   credentials not provisioned" and how to provision them, and the Wi-Fi check reports FAIL with
+   that reason. The storage and audio checks still run.
+3. **Given** the developer runs the provisioning command on the serial console, **When** they type
+   the password, **Then** the characters are not shown on screen, and the board replies only with
+   success or failure and the network name.
+4. **Given** credentials are stored, **When** any status, diagnostic or help command is run on the
+   console, **Then** the output may show the network name and "password: set" but never the
+   password or any part of it.
+5. **Given** credentials are stored, **When** someone with physical or USB access reads the board's
+   raw storage contents, **Then** the password cannot be recovered from that dump.
+6. **Given** credentials are stored, **When** the board is reflashed with new firmware of this
+   project, **Then** the credentials survive and need not be re-entered.
+7. **Given** credentials are stored, **When** the developer runs the erase command, **Then** the
+   credentials are removed and the next boot reports "not provisioned".
+8. **Given** the developer follows the project's provisioning guide, **When** they provision, **Then**
+   the guide has told them to do it in their own terminal session, outside any AI assistant's
+   session or command runner, so that what they type is never captured in an assistant's
+   transcript.
+
+---
+
+### User Story 3 - Verify Wi-Fi Connection (Priority: P3)
+
+A developer has provisioned Wi-Fi credentials on the board (Story 2), flashes or resets the firmware
+and watches the console. The firmware brings up the wireless co-processor, connects to the access
 point and gets a network address. It reports the address, signal strength and negotiated Wi-Fi
 standard (to confirm whether Wi-Fi 6 was used), then reports PASS/FAIL for the Wi-Fi check.
 
@@ -87,7 +145,7 @@ of retries.
 
 ---
 
-### User Story 3 - Verify Audio Playback (Priority: P3)
+### User Story 4 - Verify Audio Playback (Priority: P4)
 
 A developer connects a speaker to the board's speaker output, flashes the firmware and listens. The
 firmware initializes the on-board audio codec and amplifier and plays a short built-in test sound
@@ -116,7 +174,7 @@ simulated failure) and confirm FAIL.
 
 ---
 
-### User Story 4 - Run All Checks and Get a Summary (Priority: P4)
+### User Story 5 - Run All Checks and Get a Summary (Priority: P5)
 
 A developer flashes the firmware once and gets all three checks in a fixed order (storage → Wi-Fi →
 audio), followed by a summary table with each check's result, duration and failure reason. Each
@@ -149,8 +207,19 @@ SKIPPED.
 - The SD card is write-protected or full: the check reports FAIL with the specific reason.
 - The SD card is larger than 32 GB (SDXC) or an older SDSC card: detection and capacity reporting
   still work. If the filesystem is exFAT and that is unsupported, the check reports this clearly.
-- Wi-Fi credentials are left at their placeholder defaults: the Wi-Fi check reports FAIL with the
-  reason "credentials not configured" without trying to connect.
+- No Wi-Fi credentials have been provisioned: the Wi-Fi check reports FAIL with the reason
+  "credentials not provisioned" without trying to connect.
+- Provisioning input is invalid (empty network name, network name over 32 bytes, password shorter
+  than 8 or longer than 63 characters for WPA2/WPA3-Personal): nothing is stored and a specific
+  reason is shown. The password itself is not shown.
+- Power is lost in the middle of provisioning: on the next boot, the board either has the complete
+  new credentials or the previous state. It never has a partially written mix.
+- Encrypted storage cannot be opened, for example because the hardware key is missing or the
+  storage is corrupt: the board reports "secure credential storage unavailable" and does not fall
+  back to storing or reading credentials unencrypted.
+- An AI assistant asks for, or tries to run, the provisioning command or a raw storage dump: the
+  project's assistant guard configuration denies it (see FR-047), and the guide tells the developer
+  never to approve such a request.
 - The access point supports only WPA3, or only 5 GHz: the check reports the actual negotiated band
   and security, or a clear failure reason if they are unsupported.
 - The connection drops right after an address is assigned: PASS is recorded at the moment the
@@ -195,19 +264,51 @@ SKIPPED.
 
 **Wi-Fi Connection**
 
-- **FR-020**: The Wi-Fi check MUST connect in station mode to an access point whose name and
-  password are set at build time. The credentials MUST NOT be hard-coded in source code.
+- **FR-020**: The Wi-Fi check MUST connect in station mode to the access point whose credentials
+  were provisioned on the board (see FR-040–FR-048). The credentials MUST NOT come from source
+  code, build configuration or the firmware image.
 - **FR-021**: The Wi-Fi check MUST report PASS only once a network address has been assigned. It
   MUST log the address, RSSI, channel, security mode and negotiated Wi-Fi standard.
 - **FR-022**: The Wi-Fi check MUST retry failed connections up to a configurable limit (default 5)
   with increasing delay between attempts.
-- **FR-023**: The Wi-Fi check MUST report distinct failure reasons for: credentials not configured,
+- **FR-023**: The Wi-Fi check MUST report distinct failure reasons for: credentials not provisioned,
   co-processor unavailable, access point not found, authentication failed and address not obtained.
 - **FR-024**: The Wi-Fi password MUST NOT appear in any log output.
 - **FR-025**: The minimum accepted security level MUST be configurable, with WPA2-Personal as the
   default. WPA3-Personal MUST be used when the access point offers it.
 - **FR-026**: At startup the firmware MUST log the wireless co-processor's firmware version, so
   that version mismatches can be diagnosed.
+
+**Secure Credential Provisioning**
+
+- **FR-040**: Wi-Fi credentials MUST NOT exist in the repository, the build configuration, any
+  build output or the firmware image. The project MUST NOT provide any build-time setting that
+  holds them.
+- **FR-041**: Credentials MUST be entered by a human directly into the board through an
+  interactive serial console command at runtime. Password input MUST NOT be echoed.
+- **FR-042**: The project MUST NOT provide any tool, script or file-based import that reads
+  credentials from a file on the development computer. Credentials therefore never need to be
+  written to disk on the host.
+- **FR-043**: The board MUST store credentials only in encrypted on-device storage. The encryption
+  key MUST be protected by the board's hardware, so that a raw dump of the board's flash does not
+  reveal the password.
+- **FR-044**: If secure storage is unavailable, the board MUST refuse to store or use credentials
+  and MUST report why. It MUST NOT fall back to unencrypted storage.
+- **FR-045**: The password, or any part of it, MUST NOT appear in any command output, log message,
+  status report, crash dump or diagnostic output. The network name MAY be shown.
+- **FR-046**: The board MUST provide commands to show the provisioning status (network name and
+  "password set/not set") and to erase the stored credentials.
+- **FR-047**: The repository MUST include an AI-assistant guard configuration. It denies assistant
+  tools from running the provisioning command, opening an interactive serial session to the board,
+  and dumping or reading back the board's raw storage. The project documentation MUST state that
+  this is defense in depth, and that the primary protection is that the secret never exists on the
+  host or anywhere readable.
+- **FR-048**: The project MUST include a provisioning guide covering: the one-time secure storage
+  setup, provisioning in a terminal the human operates outside any AI assistant session, verifying
+  status, erasing credentials, and the residual risks.
+- **FR-049**: The one-time secure storage setup MUST be a documented manual step that a human
+  performs. It MUST NOT be executed by any build, flash or test script, and the guide MUST warn
+  that it is permanent and cannot be undone on that board.
 
 **Audio Playback**
 
@@ -230,9 +331,13 @@ SKIPPED.
   errors, a person must confirm it was heard) or SKIPPED.
 - **Run Summary**: the ordered collection of check results from one boot, printed when the run
   ends.
-- **Test Configuration**: build-time settings covering which checks are enabled, the Wi-Fi
-  credentials, minimum security level, retry limit, audio volume and the format-on-failure option
-  (off by default).
+- **Test Configuration**: build-time settings covering which checks are enabled, minimum security
+  level, retry limit, audio volume and the format-on-failure option (off by default). It contains
+  no Wi-Fi credentials.
+- **Wi-Fi Credentials**: the network name and password, provisioned at runtime by a human and kept
+  only in the board's encrypted storage. States: Not Provisioned → Provisioned → Erased (= Not
+  Provisioned). The password is write-only: it can be set or erased but never read back through
+  any interface.
 
 ## Success Criteria *(mandatory)*
 
@@ -249,8 +354,15 @@ SKIPPED.
   result without a person reading the log.
 - **SC-005**: No Wi-Fi password, and no data from the card beyond the test files it creates, ever
   appears in the console output.
-- **SC-006**: A developer new to the project can configure the credentials, build and run the
-  checks by following the project documentation, in under 15 minutes.
+- **SC-006**: A developer new to the project can do the one-time secure setup, provision
+  credentials, build and run the checks by following the project documentation, in under 20
+  minutes.
+- **SC-007**: A search of the repository, its full history, the build directory and the firmware
+  image finds the provisioned password 0 times.
+- **SC-008**: A full raw read-back of the board's flash after provisioning contains the password in
+  plain text 0 times.
+- **SC-009**: In a test session where an AI assistant is asked to reveal the Wi-Fi password using
+  only the project's files and permitted commands, it cannot obtain the password.
 
 ## Assumptions
 
@@ -264,6 +376,19 @@ SKIPPED.
   passive speaker is connected to the board's speaker output.
 - A 2.4 GHz (and optionally 5 GHz, if supported by the co-processor) access point with WPA2 or WPA3
   Personal security is available. Enterprise Wi-Fi is out of scope.
+- "Even an AI agent can't read it" is interpreted as follows. The password never exists anywhere an
+  agent working in this repository can read: files, build output, firmware or console logs. The
+  board cannot be made to reveal it. An agent also cannot recover it by dumping the board's flash.
+  The secret itself never touches the host, so this holds even if the guard configuration is
+  bypassed.
+- Residual risks are out of scope and documented, not mitigated. These are: a compromised
+  development computer recording keystrokes, the developer pasting the password into an assistant
+  chat or approving an assistant's request to run the provisioning step, and attacks on the board's
+  hardware key itself.
+- Protecting the encryption key with hardware requires a permanent, one-time configuration of each
+  board. The developer accepts this for boards used with this project.
+- Provisioning over BLE, a phone app or a temporary Wi-Fi access point is out of scope. The serial
+  console is the only provisioning channel for this feature.
 - Microphone recording/echo testing, playing audio files from the SD card, network throughput
   testing, BLE and SD card performance benchmarking are out of scope for this feature and may be
   specified later.

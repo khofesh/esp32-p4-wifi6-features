@@ -40,4 +40,14 @@
 - Defaults chosen without asking (recorded in Assumptions/FRs): one combined firmware with
   per-check enable flags; never format the card by default; a built-in test sound (not from SD);
   WPA2 minimum security; 5 retries; 60% volume; serial-only reporting.
+- **Amendment 2026-12-03 (secure credential provisioning)**: re-validated; all items still pass.
+  - Added User Story 2, FR-040–FR-049, SC-007–SC-009, the Wi-Fi Credentials entity, new edge cases
+    and assumptions. Changed FR-020 and FR-023 from build-time credentials to runtime provisioning.
+    Renumbered later stories (Wi-Fi → 3, Audio → 4, Summary → 5).
+  - The requirements stay technology-agnostic: "encrypted on-device storage protected by the board's
+    hardware" and "AI-assistant guard configuration" describe outcomes, not specific APIs or tools.
+  - Decision made without asking: hardware-protected encryption is mandatory and requires a
+    permanent one-time setup per board (FR-043, FR-049). This follows from the "even an AI agent
+    can't read it" requirement, because an agent with USB access could otherwise dump flash and read
+    plaintext credentials.
 - Items marked incomplete require spec updates before `/speckit-clarify` or `/speckit-plan`.
