@@ -31,6 +31,27 @@ in this repository. They never exist in the project's source, build configuratio
 firmware image. A human enters them directly into the board, and the board keeps them in encrypted
 storage that cannot be read back.
 
+## Clarifications
+
+### Session 2026-12-03
+
+- Q: Which one-time, permanent board setup should protect the key that encrypts the stored Wi-Fi
+  password? → A: A fuse-held key for credential storage only. One key is written once to the
+  board's one-time-programmable fuses, where software cannot read it back. The credential storage
+  encryption key is derived from it. The firmware is not encrypted, and normal serial reflashing
+  keeps working.
+- Q: After the developer provisions or erases credentials on the serial console, how should the
+  checks be run again? → A: With a console `run` command. `run` repeats all enabled checks and
+  `run <check>` repeats one. Each prints its result lines and a fresh summary. A reset also re-runs
+  everything.
+- Q: Where should the short music clip in the audio test sound come from? → A: The firmware
+  generates a short melody itself (for example, a rising scale of 8 seconds or less). No audio file
+  is stored, and there is no third-party licensing.
+- Q: Should the AI-assistant guard also stop the assistant from flashing the board and reading its
+  serial output? → A: No. Flashing, running the automated harness and reading logs are allowed.
+  The harness may send only `run` and `status` commands. Interactive console sessions,
+  provisioning or erase commands, and flash or storage read-back are denied.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Verify SD Card Storage (Priority: P1)
@@ -106,8 +127,12 @@ not appear in plain text.
 6. **Given** credentials are stored, **When** the board is reflashed with new firmware of this
    project, **Then** the credentials survive and need not be re-entered.
 7. **Given** credentials are stored, **When** the developer runs the erase command, **Then** the
-   credentials are removed and the next boot reports "not provisioned".
-8. **Given** the developer follows the project's provisioning guide, **When** they provision, **Then**
+   credentials are removed, and both a subsequent `run wifi` and the next boot report "not
+   provisioned".
+8. **Given** the developer has just provisioned credentials, **When** they enter `run wifi` on the
+   console without resetting the board, **Then** the Wi-Fi check runs with the new credentials and
+   prints its result line and a summary.
+9. **Given** the developer follows the project's provisioning guide, **When** they provision, **Then**
    the guide has told them to do it in their own terminal session, outside any AI assistant's
    session or command runner, so that what they type is never captured in an assistant's
    transcript.
@@ -163,7 +188,7 @@ simulated failure) and confirm FAIL.
 **Acceptance Scenarios**:
 
 1. **Given** a speaker is attached, **When** the audio check runs, **Then** a recognizable test
-   sound (a sine tone, then a short music clip) plays clearly for no more than 10 seconds, and the
+   sound (a sine tone, then a short generated melody) plays clearly for no more than 10 seconds, and the
    console reports PLAYED.
 2. **Given** the audio codec does not respond during initialization, **When** the audio check runs,
    **Then** it reports FAIL with the reason "codec not detected" and the remaining checks still run.
@@ -244,7 +269,12 @@ SKIPPED.
 - **FR-004**: A failure in one check MUST NOT stop the other checks from running, and MUST NOT
   reset or crash the device.
 - **FR-005**: After all enabled checks finish, the firmware MUST print a summary of all results and
-  then stay idle (no automatic reboot loop).
+  then stay idle at the interactive serial console (no automatic reboot loop).
+- **FR-007**: The console MUST provide a `run` command that re-runs all enabled checks in the
+  standard order, and `run <check>` (storage, wifi or audio) that re-runs one check. Each re-run
+  MUST print the same result lines and a new summary, using the same format as the boot run. A
+  check that is disabled at build time MUST be reported as SKIPPED when it is requested.
+  Provisioning or erasing credentials MUST NOT trigger a check automatically.
 - **FR-006**: Each check MUST finish (pass or fail) within a bounded time: storage ≤ 10 s, Wi-Fi ≤
   30 s including retries, audio ≤ 15 s.
 
@@ -289,25 +319,31 @@ SKIPPED.
 - **FR-042**: The project MUST NOT provide any tool, script or file-based import that reads
   credentials from a file on the development computer. Credentials therefore never need to be
   written to disk on the host.
-- **FR-043**: The board MUST store credentials only in encrypted on-device storage. The encryption
-  key MUST be protected by the board's hardware, so that a raw dump of the board's flash does not
-  reveal the password.
+- **FR-043**: The board MUST store credentials only in encrypted on-device storage. The storage
+  encryption key MUST be derived from a key held in the board's one-time-programmable fuses that
+  software cannot read back. A raw dump of the board's flash therefore does not reveal the
+  password. Full flash encryption of the firmware is NOT required, because the firmware holds no
+  secrets (FR-040). Normal serial reflashing MUST keep working after the setup.
 - **FR-044**: If secure storage is unavailable, the board MUST refuse to store or use credentials
   and MUST report why. It MUST NOT fall back to unencrypted storage.
 - **FR-045**: The password, or any part of it, MUST NOT appear in any command output, log message,
   status report, crash dump or diagnostic output. The network name MAY be shown.
 - **FR-046**: The board MUST provide commands to show the provisioning status (network name and
   "password set/not set") and to erase the stored credentials.
-- **FR-047**: The repository MUST include an AI-assistant guard configuration. It denies assistant
-  tools from running the provisioning command, opening an interactive serial session to the board,
-  and dumping or reading back the board's raw storage. The project documentation MUST state that
+- **FR-047**: The repository MUST include an AI-assistant guard configuration. It MUST deny
+  assistant tools from: opening an interactive serial console session to the board (one where
+  arbitrary input can be typed), sending the provisioning or erase commands, and dumping or reading
+  back the board's flash or raw storage. It MUST allow assistant tools to build, flash firmware,
+  run the automated test harness and read serial output. The harness MUST send only the `run`
+  (including `run <check>`) and `status` console commands. The project documentation MUST state that
   this is defense in depth, and that the primary protection is that the secret never exists on the
   host or anywhere readable.
 - **FR-048**: The project MUST include a provisioning guide covering: the one-time secure storage
   setup, provisioning in a terminal the human operates outside any AI assistant session, verifying
   status, erasing credentials, and the residual risks.
-- **FR-049**: The one-time secure storage setup MUST be a documented manual step that a human
-  performs. It MUST NOT be executed by any build, flash or test script, and the guide MUST warn
+- **FR-049**: The one-time secure storage setup (writing the single credential-protection key to
+  the board's fuses) MUST be a documented manual step that a human performs. It MUST NOT write
+  any other security fuses, such as flash encryption or secure boot. It MUST NOT be executed by any build, flash or test script, and the guide MUST warn
   that it is permanent and cannot be undone on that board.
 
 **Audio Playback**
@@ -315,8 +351,10 @@ SKIPPED.
 - **FR-030**: The audio check MUST initialize the on-board audio codec and speaker amplifier and
   report FAIL if either cannot be initialized.
 - **FR-031**: The audio check MUST play a built-in test sound: a 1 kHz sine tone of about 1 second,
-  followed by a short music clip of no more than 8 seconds. The sound MUST be stored in the firmware
-  image and MUST NOT depend on the SD card or the network.
+  followed by a short melody of no more than 8 seconds (a sequence of distinct pitches, such as a
+  rising scale). Both MUST be generated by the firmware at runtime. No recorded audio or
+  third-party audio asset may be embedded or committed, and the sound MUST NOT depend on the SD
+  card or the network.
 - **FR-032**: The playback volume MUST be configurable at build time (default 60%) and logged.
 - **FR-033**: The audio check MUST switch off the amplifier and release the audio interface when it
   finishes.
@@ -329,8 +367,8 @@ SKIPPED.
   flag, result, duration and failure reason.
 - **Check Result**: the outcome of a check. One of PASS, FAIL, PLAYED (audio only: playback had no
   errors, a person must confirm it was heard) or SKIPPED.
-- **Run Summary**: the ordered collection of check results from one boot, printed when the run
-  ends.
+- **Run Summary**: the ordered collection of check results from one run (the boot run or a
+  console `run` command), printed when the run ends.
 - **Test Configuration**: build-time settings covering which checks are enabled, minimum security
   level, retry limit, audio volume and the format-on-failure option (off by default). It contains
   no Wi-Fi credentials.
@@ -386,7 +424,9 @@ SKIPPED.
   chat or approving an assistant's request to run the provisioning step, and attacks on the board's
   hardware key itself.
 - Protecting the encryption key with hardware requires a permanent, one-time configuration of each
-  board. The developer accepts this for boards used with this project.
+  board: one key written to the board's fuses. The developer accepts this for boards used with this
+  project. Full flash encryption and secure boot stay off for this feature, so the board can still
+  be reflashed normally. The firmware image is readable from a flash dump, but it holds no secrets.
 - Provisioning over BLE, a phone app or a temporary Wi-Fi access point is out of scope. The serial
   console is the only provisioning channel for this feature.
 - Microphone recording/echo testing, playing audio files from the SD card, network throughput
