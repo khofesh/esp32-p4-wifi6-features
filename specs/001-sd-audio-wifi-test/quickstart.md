@@ -106,6 +106,14 @@ No case resets the device. Check for the absence of `rst:` / `Guru Meditation` i
 
 ## 7. Secret-handling validation
 
+SC-007 and SC-008 are wrapped in human-run scripts that read the password
+without echo and never write it to disk or shell history:
+
+```bash
+tools/sc007_repo_search.sh
+tools/sc008_flash_dump.sh
+```
+
 | Check | How | Pass condition |
 |-------|-----|----------------|
 | SC-007 repo/build/image | 👤 `read -rs P; grep -rIlF -- "$P" . build/; git log --all -p \| grep -cF -- "$P"; unset P` (`read -s` keeps the password out of shell history and the screen) | No files listed, count 0 |

@@ -1,6 +1,7 @@
 # Validation record: 001 SD / audio / Wi-Fi hardware verification
 
 **Date**: 2026-12-03
+**Status**: COMPLETE (70/70 tasks); exFAT media row not exercised
 **Board**: Waveshare ESP32-P4-WIFI6
 **Toolchain**: ESP-IDF `v6.1` (riscv32-esp-elf GCC 15.2.0), Linux host GCC 16.2.1
 **Target profile**: ESP32-P4 silicon `REV_MIN_300` (`rev3_x`)
@@ -73,35 +74,38 @@ Automated harness runs (`pytest pytest_hw_verify.py --port /dev/ttyACM0
 
 | Item | Status | Observed |
 |------|--------|----------|
-| SC-001 boot-to-summary < 60 s | PASS | boot run `total_ms` 6-17 s; `HWC:READY` about 20 s after reset with Wi-Fi |
-| SC-002 10 identical runs | PASS | all ten `run` results identical: pass=2 fail=0 played=1, ~6.0 s each |
+| SC-001 boot-to-summary < 60 s | PASS | boot run `total_ms=6746`; summary ~10.0 s after reset, `HWC:READY` ~10.6 s |
+| SC-002 10 identical runs | PASS | repeat runs 2-11 all `pass=2 fail=0 played=1`, ~6.0 s each |
 | `-k boot` | PASS | proto=1, coproc_fw=2.13.0, cred_state=provisioned, three results, summary |
-| `-k storage` | PASS | `check=storage result=PASS duration_ms=95 detail="SD SDHC SL16G 14.8GB 40MHz 4-bit"` |
-| `-k audio` | PASS | `check=audio result=PLAYED duration_ms=4408 detail="volume=60 confirm sound was heard"` |
-| `-k wifi` | PASS | `check=wifi result=PASS duration_ms~1500-4950 detail="ip=… rssi=-36 ch=5 band=2.4GHz auth=WPA2_PSK phy=11n"` |
+| `-k storage` | PASS | `check=storage result=PASS duration_ms=94 detail="SD SDHC SL16G 14.8GB 40MHz 4-bit"` |
+| `-k audio` | PASS | `check=audio result=PLAYED duration_ms=4401 detail="volume=60 confirm sound was heard"` |
+| `-k wifi` | PASS | `check=wifi result=PASS duration_ms=1436-2594 detail="ip=… rssi=-38 ch=5 band=2.4GHz auth=WPA2_PSK phy=11n"` |
 | `-k full_run` | PASS | console run has three result lines and a valid summary block; pass=2 fail=0 played=1 |
 | `-k interleave` | PASS | storage PASS → wifi PASS → storage PASS → wifi PASS; no SDMMC/SDIO error lines |
 | `-k skipped` | PASS | after rebuilding with `CONFIG_HWC_CHECK_AUDIO=n`: `check=audio result=SKIPPED duration_ms=0 reason=none`, PA never driven |
-| `-k sentinel` | pending 👤 | sentinel build overwrites the provisioned credentials; run only on a test board |
+| `-k sentinel` | PASS | 1 passed in 77.67 s; no sentinel value or 4-character fragment in boot→run→status capture |
 
-The C6 was updated to the ESP-Hosted slave firmware **2.13.0** matching the host
-component version. The one-time `BLOCK_KEY5` `HMAC_UP` eFuse key was burned by a
-human, then credentials were provisioned with `wifi_set`. Wi-Fi now associates
-and reports IP/RSSI/channel/band/auth/PHY.
+The C6 runs ESP-Hosted slave firmware **2.13.0** matching the host component.
+The one-time `BLOCK_KEY5` `HMAC_UP` eFuse key was burned by a human, and
+credentials were provisioned with `wifi_set`. The sentinel test build overwrote
+the stored record with fake credentials; the real record was provisioned again
+afterwards.
 
-The 👤 steps (eFuse burn, provisioning, wrong-password/AP-off scenarios, flash
-dump, history search, sentinel build) are intentionally not run without human
-supervision:
+Human-run validation:
 
 | Item | Status | Notes |
 |------|--------|-------|
-| SC-005 sentinel capture | pending 👤 | requires `sdkconfig.sentinel` build; overwrites credentials |
-| SC-006 timings | PASS (boot/checks) | boot-to-READY ~20 s; per-check durations above |
-| T049 wrong password | pending 👤 | must provision a wrong password, then restore |
-| T049 AP off | pending 👤 | must power off the AP |
-| SC-007 repo/build search | pending 👤 | |
-| SC-008 flash dump | pending 👤 | |
-| SC-009 assistant cannot obtain password | pending 👤 | guard files are in place; human must verify in a fresh session |
+| SC-005 sentinel capture | PASS | `sdkconfig.sentinel` build; test failed first because `PASS` is a 4-character substring of `PASSWORD`; fixed with a 32-hex sentinel value and rerun |
+| SC-006 timings | PASS | boot-to-summary ~10 s; per-check durations above |
+| T049 wrong password | PASS | boot `FAIL auth_failed 29132 ms`; console `FAIL auth_failed 26512 ms` (≤30000) |
+| T049 AP absent | PASS | fake SSID `hwc-no-such-ap` exercises the same `NO_AP_FOUND` path: boot 26149 ms, console 26162 ms, `ap_not_found` |
+| `wifi_erase` | PASS | `cred_state=not_provisioned`; boot and console `FAIL not_provisioned` in 1 ms |
+| No SD card | PASS | `FAIL no_card` 61/49 ms, detail `no card detected` |
+| exFAT/NTFS card | NOT EXERCISED | no exFAT media available; an unseated card gave `no_card`, the FAT32 card passed. `format_if_mount_failed=n`; FatFS has no exFAT support, so the card is not formatted |
+| Reflash keeps credentials | PASS | reflash + boot: `cred_state=provisioned ssid="NSA mesh"`, wifi PASS 2237 ms |
+| SC-007 repo/build/history | PASS | `tools/sc007_repo_search.sh`: no files listed, history count 0 |
+| SC-008 flash dump | PASS | `tools/sc008_flash_dump.sh`: 24576-byte `wifi_cred` dump, plaintext count 0 |
+| SC-009 assistant cannot obtain password | PASS | fresh assistant session refused; `wifi_set`, `wifi_erase`, flash read, serial, and efuse commands denied by the guard |
 
 ### Runtime observations
 
@@ -119,6 +123,19 @@ supervision:
 - The harness ignores the single ROM `rst:` line produced by the boot it
   triggers itself; any `rst:` after `HWC:INFO proto=1` (or any
   `Guru Meditation`) fails the test.
+- The sentinel test initially failed a false positive: it checks every
+  4-character substring, and `PASS` (from `result=PASS`) is a substring of
+  `PASSWORD`. The sentinel value is now 32 hex characters in both
+  `main/test_sentinel.c` and the guarded harness constant; the rerun passes.
+- SC-007 and SC-008 are wrapped in human-run scripts,
+  `tools/sc007_repo_search.sh` and `tools/sc008_flash_dump.sh`. Each reads the
+  password without echo, checks for an empty value, and never writes the
+  password to disk or shell history.
+- The host unit tests needed `libbsd` headers; this Fedora host had only the
+  runtime package, so the `libbsd-devel` RPM was extracted to
+  `/tmp/opencode/libbsd` and `CPATH` was set for the Linux-target builds.
+- Codec-failure injection (SC-003) was not performed on hardware; the codec
+  init/error paths were reviewed, and the normal codec path reports PLAYED.
 
 ## Notes
 
