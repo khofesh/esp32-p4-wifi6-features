@@ -195,3 +195,26 @@ All Technical Context unknowns are resolved below. Sources: ESP-IDF v6.1 sources
   - Stack high-water marks for main/REPL are logged after each run (Constitution IV).
   - DMA audio/SD buffers come from `heap_caps_malloc(MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL)`,
     cache-line aligned (128 B on P4 L2).
+
+## R12. Shared SDMMC controller (SD card slot 0 + esp_hosted SDIO slot 1)
+
+- **Problem**: The ESP32-P4 has one SDMMC host controller with two slots. The SD card uses slot 0
+  (R4) and esp_hosted uses slot 1 (R6). `esp_vfs_fat_sdmmc_mount()` calls the host `init`, and
+  `esp_vfs_fat_sdcard_unmount()` calls the host `deinit`. Deinit tears down the whole controller,
+  which would cut the C6 link. If esp_hosted has already initialised the host, the storage
+  check's init returns `ESP_ERR_INVALID_STATE`.
+- **Decision**: The host controller is initialised once per boot and never de-initialised. Only
+  slots are initialised and released per check.
+  1. `board_sdmmc_host_acquire()` in `board_esp32p4_wifi6` initialises the host on first call.
+     It treats `ESP_ERR_INVALID_STATE` (already initialised by esp_hosted) as success.
+  2. `check_storage` builds its `sdmmc_host_t` with `.init` set to that acquire function and
+     `.deinit` replaced by a slot-only release (`sdmmc_host_deinit_slot(0)` or the IDF 6.1
+     equivalent; the deinit-arg variant goes through `SDMMC_HOST_FLAG_DEINIT_ARG`).
+  3. Verify before implementing: (a) the exact IDF 6.1 slot-deinit API; (b) whether esp_hosted's
+     SDIO transport tolerates the host being initialised by someone else, and whether it uses the
+     legacy `sdmmc_host` driver or the new SD host driver. If the two drivers can't share the
+     controller, fall back to running the hosted transport over SPI or UART, and record that as a
+     deviation in plan.md Complexity Tracking.
+- **Verification**: Boot order is hosted init (T046) → storage → wifi → audio, then
+  `run storage` → `run wifi` → `run storage` → `run wifi` (harness `-k interleave`). Every result
+  is PASS and there are no `sdmmc`/`H_SDIO` errors.

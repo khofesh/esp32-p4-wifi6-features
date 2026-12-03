@@ -95,8 +95,8 @@ previous record or the new one, never a mix.
 | `version` | `uint8_t` | `1`. Any other value is treated as not provisioned and logged as `storage error`. |
 | `ssid_len` | `uint8_t` | 1–32 |
 | `ssid` | `uint8_t[32]` | UTF-8 allowed, no NUL needed. Printable on status. |
-| `pass_len` | `uint8_t` | 8–64 |
-| `pass` | `char[64]` | 8–63 printable ASCII (0x20–0x7E), **or** exactly 64 hex digits (raw PSK). Write-only: no API path reads it except `cred_store_apply_to_wifi_config()`. |
+| `pass_len` | `uint8_t` | 8–63 |
+| `pass` | `char[63]` | 8–63 printable ASCII (0x20–0x7E). A raw 64-hex PSK is not accepted (it cannot be used for WPA3-SAE, FR-025). Write-only: no API path reads it except `cred_store_apply_to_wifi_config()`. |
 
 ### Validation (`cred_validate_ssid`, `cred_validate_pass`; pure, host-tested)
 
@@ -105,7 +105,7 @@ previous record or the new one, never a mix.
 | empty SSID | `CRED_E_SSID_EMPTY` | `network name must not be empty` |
 | SSID > 32 bytes | `CRED_E_SSID_LONG` | `network name longer than 32 bytes` |
 | pass length < 8 | `CRED_E_PASS_SHORT` | `password shorter than 8 characters` |
-| pass length 64 and not all hex, or > 64 | `CRED_E_PASS_LONG` | `password longer than 63 characters` |
+| pass length > 63 | `CRED_E_PASS_LONG` | `password longer than 63 characters` |
 | non-printable char in pass | `CRED_E_PASS_CHARSET` | `password contains unsupported characters` |
 
 ### State machine

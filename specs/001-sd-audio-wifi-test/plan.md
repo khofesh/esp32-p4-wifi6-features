@@ -36,7 +36,8 @@ deliberately **not** used (it pulls LVGL and display stacks; see research R5).
 
 **Storage**: SD card over SDMMC slot 0 (4-bit, FAT via `esp_vfs_fat_sdmmc_mount`); encrypted NVS
 partition `wifi_cred` (HMAC-derived XTS keys); default `nvs` partition stays plain and holds no
-secrets.
+secrets. The SDMMC host controller is shared with esp_hosted (slot 1): it is initialised once and
+never de-initialised, and only slots are released (research R12).
 
 **Testing**: Unity on the `linux` host target for pure logic (result formatting, credential
 validation, backoff schedule, tone/melody generator, command argument parsing); Unity target test
