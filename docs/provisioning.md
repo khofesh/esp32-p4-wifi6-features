@@ -23,12 +23,15 @@ Do this in **your own terminal**, with no AI assistant session attached. You nee
 2. Burn it into `BLOCK_KEY5` with purpose `HMAC_UP`:
 
    ```bash
-   espefuse.py --chip esp32p4 -p /dev/ttyACM0 \
-       burn_key BLOCK_KEY5 "$HOME/.hwc-private/hmac_key.bin" HMAC_UP
+   espefuse --chip esp32p4 -p /dev/ttyACM0 \
+       burn-key BLOCK_KEY5 "$HOME/.hwc-private/hmac_key.bin" HMAC_UP
    ```
 
-   Replace the port. The command asks for confirmation; read it. This burns an
-   eFuse, makes the key block read-protected, and cannot be reversed.
+   Replace the port. The command asks for confirmation; read it, then type
+   `BURN`. This burns an eFuse, makes the key block read-protected, and cannot
+   be reversed. Older IDF installations expose the same operation as
+   `espefuse.py … burn_key …`; the new `espefuse … burn-key …` spelling is
+   preferred.
 
 3. Shred the key file. The board never needs it again:
 

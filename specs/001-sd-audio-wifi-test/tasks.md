@@ -215,7 +215,7 @@ result=SKIPPED` and the PA GPIO is never driven.
 - [X] T059 [US5] Update `components/hwc_core/hwc_runner.c`: register all three checks always and use `data-model.md` Check.`enabled` (from Kconfig) to produce SKIPPED without calling `run`, per `data-model.md` Check Result rules (`HWC_SKIPPED` only from the runner); `run <disabled check>` also reports SKIPPED (FR-007); fill `data-model.md` Run Summary.`trigger` / `reports` / `total_ms`; print the summary after every run; keep a copy of the last `hwc_run_t` for `status`
 - [X] T060 [US5] Update `main/app_main.c` to register every check unconditionally (each component compiles to a stub that is never called when disabled, so its hardware is never initialised; Story 5 AS-4) and print `HWC:INFO stack_hwm task=<name> bytes=<n>` for the main and REPL tasks after every run (Constitution IV, research R11)
 - [X] T061 [US5] Extend `status` in `components/hwc_console/hwc_console.c` to print the last run's summary block
-- [ ] T062 [US5] Validate: host tests pass; flash; `pytest pytest_hw_verify.py --port PORT -k "full_run or repeat"` (10 identical runs, boot-to-summary < 60 s); `-k interleave` (research R12 shared-SDMMC sequence, all PASS with no transport errors); rebuild with `HWC_CHECK_AUDIO=n` and run `-k skipped`
+- [X] T062 [US5] Validate: host tests pass; flash; `pytest pytest_hw_verify.py --port PORT -k "full_run or repeat"` (10 identical runs, boot-to-summary < 60 s); `-k interleave` (research R12 shared-SDMMC sequence, all PASS with no transport errors); rebuild with `HWC_CHECK_AUDIO=n` and run `-k skipped`
 
 **Checkpoint**: All stories integrated; one boot gives a full machine-readable summary.
 

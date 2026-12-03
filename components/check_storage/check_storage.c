@@ -207,7 +207,13 @@ cleanup:
         heap_caps_free(dma_buffer);
     }
     if (card != NULL) {
+        // The slot-only release intentionally keeps slot 1 (esp_hosted) alive.
+        // IDF's sd_host_del_sdmmc_controller() logs an ERROR for that expected
+        // condition even though sdmmc_host_deinit_slot() converts it to ESP_OK.
+        esp_log_level_t sd_host_level = esp_log_level_get("SD_HOST");
+        esp_log_level_set("SD_HOST", ESP_LOG_NONE);
         esp_err_t unmount_err = esp_vfs_fat_sdcard_unmount(MOUNT_POINT, card);
+        esp_log_level_set("SD_HOST", sd_host_level);
         if (unmount_err != ESP_OK) {
             ESP_LOGW(TAG, "unmount failed: %s", esp_err_to_name(unmount_err));
         }

@@ -182,7 +182,6 @@ hwc_result_t wifi_check_run(hwc_report_t *report)
         return HWC_FAIL;
     }
 
-    xEventGroupClearBits(s_events, BIT_CONNECTED | BIT_DISCONNECTED | BIT_GOT_IP);
     s_disconnect_reason = -1;
     s_ip[0] = '\0';
 
@@ -191,6 +190,9 @@ hwc_result_t wifi_check_run(hwc_report_t *report)
     hwc_reason_t last_reason = HWC_REASON_AP_NOT_FOUND;
 
     for (;;) {
+        // Clear before every attempt; stale bits from the previous attempt
+        // would otherwise make the next wait return immediately.
+        xEventGroupClearBits(s_events, BIT_CONNECTED | BIT_DISCONNECTED | BIT_GOT_IP);
         err = esp_wifi_connect();
         if (err != ESP_OK) {
             fail(report, HWC_REASON_COPROCESSOR_UNAVAILABLE, "esp_wifi_connect failed");
@@ -267,6 +269,9 @@ hwc_result_t wifi_check_run(hwc_report_t *report)
             fail(report, last_reason, "no response from AP");
             return HWC_FAIL;
         }
+        ESP_LOGI(TAG, "retry %u in %u ms", (unsigned)(retry + 1), (unsigned)delay_ms);
+        esp_wifi_disconnect();
+        vTaskDelay(pdMS_TO_TICKS(delay_ms));
         retry++;
     }
 }

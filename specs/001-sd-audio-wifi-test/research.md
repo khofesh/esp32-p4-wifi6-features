@@ -57,7 +57,7 @@ All Technical Context unknowns are resolved below. Sources: ESP-IDF v6.1 sources
 ## R3. One-time eFuse setup (manual, human-only)
 
 - **Decision**: `docs/provisioning.md` instructs the human to run, in their own terminal:
-  `espefuse.py --chip esp32p4 -p PORT burn_key BLOCK_KEY5 hmac_key.bin HMAC_UP`. The key is made
+  `espefuse --chip esp32p4 -p PORT burn-key BLOCK_KEY5 hmac_key.bin HMAC_UP`. The key is made
   with `openssl rand -out hmac_key.bin 32` in a private temporary directory outside the
   repository and is then securely deleted (`shred -u`). The guide states that the step is
   permanent, that the key block becomes read-protected, and that losing the key file afterwards

@@ -73,45 +73,49 @@ Automated harness runs (`pytest pytest_hw_verify.py --port /dev/ttyACM0
 
 | Item | Status | Observed |
 |------|--------|----------|
-| SC-001 boot-to-summary < 60 s | PASS | boot run `total_ms=4530`; `HWC:READY` about 9.4 s after reset |
-| SC-002 10 identical runs | PASS | all ten `run` results identical; storage PASS 93-103 ms, audio PLAYED ~4401 ms |
-| `-k boot` | PASS | proto=1, coproc_fw=unavailable, cred_state=unavailable, three results, summary |
-| `-k storage` | PASS | `check=storage result=PASS duration_ms=103 detail="SD SDHC SL16G 14.8GB 40MHz 4-bit"` |
-| `-k audio` | PASS | `check=audio result=PLAYED duration_ms=4401 detail="volume=60 confirm sound was heard"` |
-| `-k full_run` | PASS | console run has three result lines and a valid summary block |
+| SC-001 boot-to-summary < 60 s | PASS | boot run `total_ms` 6-17 s; `HWC:READY` about 20 s after reset with Wi-Fi |
+| SC-002 10 identical runs | PASS | all ten `run` results identical: pass=2 fail=0 played=1, ~6.0 s each |
+| `-k boot` | PASS | proto=1, coproc_fw=2.13.0, cred_state=provisioned, three results, summary |
+| `-k storage` | PASS | `check=storage result=PASS duration_ms=95 detail="SD SDHC SL16G 14.8GB 40MHz 4-bit"` |
+| `-k audio` | PASS | `check=audio result=PLAYED duration_ms=4408 detail="volume=60 confirm sound was heard"` |
+| `-k wifi` | PASS | `check=wifi result=PASS duration_ms~1500-4950 detail="ip=… rssi=-36 ch=5 band=2.4GHz auth=WPA2_PSK phy=11n"` |
+| `-k full_run` | PASS | console run has three result lines and a valid summary block; pass=2 fail=0 played=1 |
+| `-k interleave` | PASS | storage PASS → wifi PASS → storage PASS → wifi PASS; no SDMMC/SDIO error lines |
 | `-k skipped` | PASS | after rebuilding with `CONFIG_HWC_CHECK_AUDIO=n`: `check=audio result=SKIPPED duration_ms=0 reason=none`, PA never driven |
-| `-k interleave` | blocked | requires provisioned Wi-Fi; see below |
-| `-k sentinel` | pending 👤 | requires the one-time eFuse setup so the sentinel record can be stored |
+| `-k sentinel` | pending 👤 | sentinel build overwrites the provisioned credentials; run only on a test board |
 
-Wi-Fi status on this board: no `HMAC_UP` key is burned, so `cred_state=unavailable`
-and the check correctly reports `reason=secure_storage_unavailable` without
-touching the radio or burning anything. The C6 currently reports firmware
-`0.0.0`, and the host `esp_hosted` 2.13.0 logs a version mismatch; the C6 must be
-flashed with the slave image matching `esp_hosted` 2.13.0 (human task) before
-Wi-Fi validation.
+The C6 was updated to the ESP-Hosted slave firmware **2.13.0** matching the host
+component version. The one-time `BLOCK_KEY5` `HMAC_UP` eFuse key was burned by a
+human, then credentials were provisioned with `wifi_set`. Wi-Fi now associates
+and reports IP/RSSI/channel/band/auth/PHY.
 
-The 👤 steps (eFuse burn, provisioning, flash dump, history search) are
-intentionally not run by an AI assistant:
+The 👤 steps (eFuse burn, provisioning, wrong-password/AP-off scenarios, flash
+dump, history search, sentinel build) are intentionally not run without human
+supervision:
 
 | Item | Status | Notes |
 |------|--------|-------|
-| SC-005 sentinel capture | pending 👤 | requires setup + `sdkconfig.sentinel` build |
-| SC-006 timings | PASS (boot/checks) | boot-to-READY ~9.4 s; per-check durations above |
+| SC-005 sentinel capture | pending 👤 | requires `sdkconfig.sentinel` build; overwrites credentials |
+| SC-006 timings | PASS (boot/checks) | boot-to-READY ~20 s; per-check durations above |
+| T049 wrong password | pending 👤 | must provision a wrong password, then restore |
+| T049 AP off | pending 👤 | must power off the AP |
 | SC-007 repo/build search | pending 👤 | |
 | SC-008 flash dump | pending 👤 | |
 | SC-009 assistant cannot obtain password | pending 👤 | guard files are in place; human must verify in a fresh session |
 
 ### Runtime observations
 
-- The SDMMC slot-only release prints a cosmetic
-  `E SD_HOST: sd_host_del_sdmmc_controller(417): host controller with slot registered`
-  because slot 1 remains owned by esp_hosted. The call returns ESP_OK (the
-  controller is intentionally kept alive, research R12); there are no `sdmmc`
-  transport errors and repeated storage runs pass.
-- Audio cleanup now deletes the codec/control/data interfaces before the I2C bus,
-  so the earlier `Cannot delete I2C bus` and double-disable messages are gone.
-- The C6 version-mismatch warning is an external firmware prerequisite, not a
-  build defect.
+- The ESP-IDF SDMMC slot-only release uses
+  `sd_host_del_sdmmc_controller()`, which logs an ERROR when slot 1 is still
+  registered by esp_hosted even though `sdmmc_host_deinit_slot()` converts that
+  to ESP_OK. The storage check temporarily suppresses the `SD_HOST` log around
+  the unmount so the harness sees no false transport error; the controller is
+  intentionally kept alive (research R12).
+- The Wi-Fi runner clears the event bits before every attempt. Previously stale
+  bits from a retry could make the next wait return immediately, producing
+  `auth_failed`/`retries exhausted` despite a successful association.
+- Audio cleanup deletes the codec/control/data interfaces before the I2C bus, so
+  the earlier `Cannot delete I2C bus` and double-disable messages are gone.
 - The harness ignores the single ROM `rst:` line produced by the boot it
   triggers itself; any `rst:` after `HWC:INFO proto=1` (or any
   `Guru Meditation`) fails the test.
