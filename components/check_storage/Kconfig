@@ -1,0 +1,11 @@
+menu "HW Verify"
+
+    config HWC_STORAGE_FORMAT_IF_MOUNT_FAILED
+        bool "Format the SD card if mounting fails"
+        default n
+        help
+            DANGER: ERASES ALL DATA ON THE CARD. Only enable this on a card
+            whose contents you are willing to lose. The default is off so an
+            exFAT/NTFS card fails with reason mount_failed and is left intact.
+
+endmenu

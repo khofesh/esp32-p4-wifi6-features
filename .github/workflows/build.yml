@@ -1,0 +1,59 @@
+name: build
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: espressif/idf:v6.1
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install host test headers
+        run: |
+          apt-get update
+          apt-get install -y libbsd-dev
+
+      - name: Build for ESP32-P4
+        shell: bash
+        run: |
+          . $IDF_PATH/export.sh
+          idf.py -DSDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.ci" set-target esp32p4 build
+          python tools/check_no_secrets.py --sdkconfig sdkconfig --elf build/hw_verify.elf
+
+      - name: Host unit tests
+        shell: bash
+        run: |
+          . $IDF_PATH/export.sh
+          set -e
+          for app in components/*/test; do
+            echo "== $app"
+            (cd "$app" && idf.py --preview set-target linux build && ./build/*.elf)
+          done
+
+      - name: Build target test apps
+        shell: bash
+        run: |
+          . $IDF_PATH/export.sh
+          set -e
+          for app in components/*/test_apps; do
+            echo "== $app"
+            (cd "$app" && idf.py set-target esp32p4 build)
+          done
+
+      - name: Size report
+        shell: bash
+        run: |
+          . $IDF_PATH/export.sh
+          idf.py size | tee size.txt
+          idf.py size-components | tee size-components.txt
+
+      - name: Upload size report
+        uses: actions/upload-artifact@v4
+        with:
+          name: size-report
+          path: |
+            size.txt
+            size-components.txt

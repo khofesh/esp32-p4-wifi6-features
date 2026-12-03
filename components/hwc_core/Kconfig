@@ -1,0 +1,24 @@
+menu "HW Verify"
+
+    config HWC_CHECK_STORAGE
+        bool "Enable the SD card storage check"
+        default y
+        help
+            Compiles and registers the storage check. A disabled check is
+            reported as SKIPPED and its hardware is never initialised.
+
+    config HWC_CHECK_WIFI
+        bool "Enable the Wi-Fi check"
+        default y
+        help
+            Compiles and registers the Wi-Fi check. A disabled check is
+            reported as SKIPPED and its hardware is never initialised.
+
+    config HWC_CHECK_AUDIO
+        bool "Enable the audio check"
+        default y
+        help
+            Compiles and registers the audio check. A disabled check is
+            reported as SKIPPED and its hardware is never initialised.
+
+endmenu

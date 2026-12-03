@@ -1,0 +1,28 @@
+menu "HW Verify"
+
+    config HWC_WIFI_MAX_RETRY
+        int "Maximum Wi-Fi reconnect retries"
+        range 0 10
+        default 5
+        help
+            Bounded by the 30 second overall deadline regardless of this value.
+            Delays are 500, 1000, 2000, 4000, 4000 ms.
+
+    choice HWC_WIFI_MIN_AUTHMODE
+        prompt "Minimum accepted AP security"
+        default HWC_WIFI_MIN_AUTH_WPA2
+        help
+            WPA3 is preferred whenever the AP offers it. This is the threshold
+            passed to the driver.
+
+        config HWC_WIFI_MIN_AUTH_WPA2
+            bool "WPA2-PSK"
+
+        config HWC_WIFI_MIN_AUTH_WPA2_WPA3
+            bool "WPA2/WPA3-PSK"
+
+        config HWC_WIFI_MIN_AUTH_WPA3
+            bool "WPA3-PSK"
+    endchoice
+
+endmenu

@@ -1,0 +1,7 @@
+menu "Storage test app"
+
+    config TEST_EXPECT_NO_CARD
+        bool "Expect no_card (run with the card removed)"
+        default n
+
+endmenu
