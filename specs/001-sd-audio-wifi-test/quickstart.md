@@ -7,7 +7,8 @@ their own terminal**, never inside an AI assistant's shell (see
 ## Prerequisites
 
 - Waveshare ESP32-P4-WIFI6 (P4 silicon v3.x) with its C6 running the esp_hosted slave firmware
-  version listed in `README.md`.
+  version listed in `README.md` (build/flash:
+  [docs/c6-firmware.md](../../docs/c6-firmware.md)).
 - ESP-IDF **v6.1** exported (`. $IDF_PATH/export.sh`, or the v6.1 shim).
 - A FAT32 microSD card, a passive speaker on the speaker connector, and a WPA2/WPA3-Personal AP.
 - USB cable to the board's USB-UART port (`PORT`, e.g. `/dev/ttyACM0`).

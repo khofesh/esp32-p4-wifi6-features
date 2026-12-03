@@ -43,6 +43,7 @@ The resolved `esp_hosted` version is recorded in `dependencies.lock` (currently 
 `>=2.12,<3.0` lane, 2.13.0). Flash the C6 with the slave firmware shipped for that exact
 `esp_hosted` release. The host logs the C6 version at boot as
 `HWC:INFO coproc_fw=<major.minor.patch>`; see `README.md` for the compatibility rule.
+Build and flash procedure: [`c6-firmware.md`](c6-firmware.md).
 
 ## Notes
 

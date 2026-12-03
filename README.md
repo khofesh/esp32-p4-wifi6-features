@@ -23,7 +23,8 @@ with keys derived from an `HMAC_UP` eFuse key. See
 - **ESP32-C6 esp_hosted slave firmware 2.13.0**, matching the resolved host
   component `espressif/esp_hosted` 2.13.0 in `dependencies.lock`. The C6 image
   and host stack are one compatibility unit: do not mix them. The host logs the
-  C6 version at boot as `HWC:INFO coproc_fw=<major.minor.patch>`.
+  C6 version at boot as `HWC:INFO coproc_fw=<major.minor.patch>`. Build and
+  flash it with [`docs/c6-firmware.md`](docs/c6-firmware.md).
 - Dependencies are pinned in `dependencies.lock` and must stay committed.
 
 ## Build
