@@ -4,11 +4,11 @@ One ESP-IDF **v6.1** firmware image for the Waveshare ESP32-P4-WIFI6. It runs
 three hardware checks at boot, prints one machine-readable line per check and a
 summary, then stays at a serial console.
 
-| Check | What it proves | Success |
-|-------|----------------|---------|
-| `storage` | SD card, FAT mount, write/rename/read/verify/delete | `result=PASS` |
-| `wifi` | ESP32-C6 over esp_hosted, WPA2/WPA3 association, IP, RSSI, band, PHY | `result=PASS` |
-| `audio` | ES8311 codec, I2S0, 1 kHz tone + C-major scale, PA off afterwards | `result=PLAYED` |
+| Check     | What it proves                                                       | Success         |
+| --------- | -------------------------------------------------------------------- | --------------- |
+| `storage` | SD card, FAT mount, write/rename/read/verify/delete                  | `result=PASS`   |
+| `wifi`    | ESP32-C6 over esp_hosted, WPA2/WPA3 association, IP, RSSI, band, PHY | `result=PASS`   |
+| `audio`   | ES8311 codec, I2S0, 1 kHz tone + C-major scale, PA off afterwards    | `result=PLAYED` |
 
 Wi-Fi credentials never exist on the host. A human types them at the board's
 console with `wifi_set`; they are stored in a dedicated NVS partition encrypted
@@ -82,14 +82,14 @@ console commands are in
 
 ### Console
 
-| Command | Purpose |
-|---------|---------|
-| `run` | Run all enabled checks, print results + summary |
-| `run storage` / `run wifi` / `run audio` | Run one check |
-| `status` | Credential state, co-processor firmware, enabled checks, last summary |
-| `wifi_set` | Store credentials (human only; no arguments) |
-| `wifi_erase` | Erase stored credentials (human only) |
-| `help` | List commands |
+| Command                                  | Purpose                                                               |
+| ---------------------------------------- | --------------------------------------------------------------------- |
+| `run`                                    | Run all enabled checks, print results + summary                       |
+| `run storage` / `run wifi` / `run audio` | Run one check                                                         |
+| `status`                                 | Credential state, co-processor firmware, enabled checks, last summary |
+| `wifi_set`                               | Store credentials (human only; no arguments)                          |
+| `wifi_erase`                             | Erase stored credentials (human only)                                 |
+| `help`                                   | List commands                                                         |
 
 History is disabled, so `wifi_set` and `wifi_erase` are never remembered.
 
@@ -122,3 +122,7 @@ apps, and uploads `idf.py size-components` output as an artifact.
   boundary. Never approve assistant requests for the human-only steps.
 - Secure Boot and flash encryption are intentionally off for this test
   firmware. The only eFuse used is the HMAC_UP key block (5).
+
+## image
+
+![](./the_board.jpeg)
