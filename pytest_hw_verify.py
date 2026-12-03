@@ -52,7 +52,7 @@ SUMMARY_END_RE = re.compile(
     re.MULTILINE,
 )
 
-SENTINEL_PASSWORD = "SENTINEL-PASSWORD-7f3a9c-DO-NOT-USE"
+SENTINEL_PASSWORD = "5f2a9c7e1b3d8a4c6e0f7b2d9a5c1e3f"
 
 
 class Harness:

@@ -16,7 +16,7 @@
 static const char *TAG = "test_sentinel";
 
 #define SENTINEL_SSID "hwc-sentinel-do-not-use"
-#define SENTINEL_PASS "SENTINEL-PASSWORD-7f3a9c-DO-NOT-USE"
+#define SENTINEL_PASS "5f2a9c7e1b3d8a4c6e0f7b2d9a5c1e3f"
 
 void hwc_test_sentinel_provision(void)
 {
