@@ -1,31 +1,3 @@
-<!--
-Sync Impact Report
-==================
-Version change: (template, unversioned) → 1.0.0
-Bump rationale: Initial ratification; all placeholders replaced with concrete governance.
-
-Modified principles (template placeholder → new title):
-  - [PRINCIPLE_1_NAME] → I. ESP-IDF v6.1 Native
-  - [PRINCIPLE_2_NAME] → II. Disciplined C
-  - [PRINCIPLE_3_NAME] → III. CMake + Ninja Component Builds
-  - [PRINCIPLE_4_NAME] → IV. Hardware-Aware Design (ESP32-P4 + Wi-Fi 6 Co-processor)
-  - [PRINCIPLE_5_NAME] → V. Verifiable on Host and Target
-Added principles:
-  - VI. Observability & Fail-Safe Behavior
-Added sections:
-  - Technology Stack & Constraints (was [SECTION_2_NAME])
-  - Development Workflow & Quality Gates (was [SECTION_3_NAME])
-Removed sections: none
-
-Templates requiring updates:
-  - .specify/templates/plan-template.md      ⚠ not modified by this command (reads constitution at runtime)
-  - .specify/templates/spec-template.md      ⚠ not modified by this command (reads constitution at runtime)
-  - .specify/templates/tasks-template.md     ⚠ not modified by this command (reads constitution at runtime)
-
-Follow-up TODOs: none. RATIFICATION_DATE set to first adoption date (2026-12-03).
-This report is scratch material for review; remove it before committing.
--->
-
 # ESP32-P4 Wi-Fi 6 Features Constitution
 
 ## Core Principles
@@ -83,22 +55,31 @@ make defects visible at compile time instead of in the field.
 Rationale: Components with explicit dependencies keep features isolated, reusable and
 independently testable, and a clean-build requirement guarantees reproducibility.
 
-### IV. Hardware-Aware Design (ESP32-P4 + Wi-Fi 6 Co-processor)
+### IV. Hardware-Aware Design (Waveshare ESP32-P4-WIFI6)
 
-- The ESP32-P4 has no integrated radio. Wi-Fi 6 functionality MUST be accessed through the
-  supported co-processor path (e.g., ESP32-C6 via `esp_hosted` + `esp_wifi_remote`), and the
-  transport (SDIO/SPI/UART), pin mapping and co-processor firmware version MUST be documented per
-  board in Kconfig and docs.
-- Features MUST state which Wi-Fi 6 capabilities they depend on (e.g., 802.11ax HE rates, TWT,
-  OFDMA, BSS coloring) and MUST degrade gracefully or fail with a clear error when the
-  co-processor or AP does not support them.
+- The reference and only supported board is the **Waveshare ESP32-P4-WIFI6**: an ESP32-P4 host
+  (400 MHz dual-core RISC-V, up to 32 MB PSRAM) with an on-board ESP32-C6 providing Wi-Fi 6 and
+  BLE 5. The Waveshare documentation (https://docs.waveshare.com/ESP32-P4-WIFI6) and schematic are
+  the authoritative source for pin assignments and board wiring.
+- The ESP32-P4 has no integrated radio. Wi-Fi 6 and BLE 5 MUST be accessed only through the
+  on-board ESP32-C6 via `esp_hosted` + `esp_wifi_remote` (and the hosted Bluetooth path for BLE).
+  The host↔C6 transport, its pins, and the required ESP32-C6 slave firmware version MUST be
+  documented and pinned; host and slave `esp_hosted` versions MUST be kept compatible.
+- Features MUST state which radio capabilities they depend on (e.g., 802.11ax HE rates, TWT,
+  OFDMA, BSS coloring, BLE 5 LE 2M/Coded PHY, extended advertising) and MUST degrade gracefully or
+  fail with a clear error when the C6 firmware or the peer/AP does not support them.
+- Board peripherals (MIPI-CSI with ISP, MIPI-DSI, H.264 encoder, USB OTG 2.0 HS, SPI, I2S, I2C,
+  LEDC, MCPWM, RMT, ADC, UART, TWAI, 40-pin header) MUST be driven through ESP-IDF drivers or
+  Espressif-maintained components (e.g., `esp_video`, `esp_h264`, `esp_lcd`, TinyUSB).
 - Memory placement MUST be deliberate: DMA buffers MUST be DMA-capable and cache-aligned, ISR code
-  MUST be in IRAM (`IRAM_ATTR`), and large buffers SHOULD use PSRAM only when latency allows.
+  MUST be in IRAM (`IRAM_ATTR`), and large multimedia buffers (frames, encoder output) SHOULD live
+  in PSRAM, with internal RAM reserved for latency-critical data.
 - Every FreeRTOS task MUST have a justified stack size, priority and core affinity documented next
   to its creation; stack high-water marks MUST be checked during verification.
 
-Rationale: The split host/co-processor architecture and the P4's memory hierarchy are the main
-sources of integration bugs; making them explicit prevents hidden coupling.
+Rationale: The split host/co-processor architecture, shared pins on a dense multimedia board, and
+the P4's memory hierarchy are the main sources of integration bugs; making them explicit and
+tied to one documented board prevents hidden coupling.
 
 ### V. Verifiable on Host and Target
 
@@ -126,10 +107,25 @@ keeping on-target tests automated provides fast feedback and regression protecti
 Rationale: Field devices cannot be debugged interactively; structured logs, event-driven state and
 recoverable failure paths keep them diagnosable and online.
 
+### VII. Single-Source Board Abstraction
+
+- All board-specific GPIO numbers, bus assignments and peripheral wiring MUST be defined in one
+  board support component (e.g., `components/board_esp32p4_wifi6/`) exposed via a header and
+  Kconfig; feature components MUST NOT hard-code pin numbers.
+- Pins on the 40-pin header MUST be allocated in a committed pin map; a feature claiming a pin
+  already used by another feature, the C6 transport, or on-board peripherals MUST be rejected at
+  review.
+- Raspberry Pi HAT support MUST be declared per HAT (pins, voltage levels, required buses) and
+  MUST NOT be assumed electrically compatible without verification against the board schematic.
+
+Rationale: A dense board with many shared interfaces breaks silently when pins collide; one
+authoritative pin map makes conflicts reviewable and keeps features portable.
+
 ## Technology Stack & Constraints
 
-- **Target SoC**: ESP32-P4 (`idf.py set-target esp32p4`), with a Wi-Fi 6 capable co-processor
-  (ESP32-C6 or successor) for wireless connectivity.
+- **Target board**: Waveshare ESP32-P4-WIFI6 (ESP32-P4 host + on-board ESP32-C6).
+- **Target SoC**: ESP32-P4 (`idf.py set-target esp32p4`); ESP32-C6 runs Espressif `esp_hosted`
+  slave firmware for Wi-Fi 6 / BLE 5.
 - **Framework**: ESP-IDF v6.1.x (pinned), FreeRTOS as bundled with IDF.
 - **Language**: C (GNU dialect of the IDF v6.1 toolchain); Python only for tooling and tests.
 - **Build**: CMake (minimum version required by ESP-IDF v6.1) with the Ninja generator via
@@ -137,12 +133,15 @@ recoverable failure paths keep them diagnosable and online.
 - **Dependencies**: IDF Component Manager with pinned versions and committed lock file.
 - **Testing**: Unity (host and target), `pytest-embedded` for target automation.
 - **Security**: Secure Boot v2 and flash encryption SHOULD be enabled for production builds;
-  WPA3-SAE MUST be preferred over WPA2 where the AP supports it.
+  WPA3-SAE MUST be preferred over WPA2 where the AP supports it. Device private keys used for
+  signing or TLS client authentication MUST use the ESP32-P4 Digital Signature peripheral and/or
+  Key Management Unit rather than plaintext keys in flash. eFuse burning steps MUST be documented
+  and never executed by default build or flash scripts.
 
 ## Development Workflow & Quality Gates
 
 - Work proceeds through the Spec Kit flow: specify → clarify (as needed) → plan → tasks →
-  implement. Each plan MUST include a Constitution Check against Principles I–VI.
+  implement. Each plan MUST include a Constitution Check against Principles I–VII.
 - Every change MUST pass these gates before merge:
   1. Clean build for `esp32p4` with zero new warnings (`idf.py build`).
   2. Host unit tests pass; affected target test apps build (and pass when hardware is available).
@@ -170,4 +169,4 @@ recoverable failure paths keep them diagnosable and online.
   that was rejected.
 - Compliance is reviewed whenever the pinned ESP-IDF version is changed within the 6.1.x line.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-03 | **Last Amended**: 2026-12-03
+**Version**: 1.1.0 | **Ratified**: 2026-12-03 | **Last Amended**: 2026-12-03
