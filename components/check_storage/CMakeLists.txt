@@ -11,7 +11,7 @@ else()
     idf_component_register(
         SRCS "storage_errmap.c" "check_storage.c"
         INCLUDE_DIRS "include"
-        PRIV_REQUIRES board_esp32p4_wifi6 hwc_core esp_driver_sdmmc sdmmc fatfs
+        PRIV_REQUIRES board_esp32p4_wifi6 hwc_core sd_card esp_driver_sdmmc sdmmc fatfs
                        esp_timer esp_common
     )
     target_compile_options(${COMPONENT_LIB} PRIVATE -Werror)

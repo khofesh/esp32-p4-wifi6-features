@@ -83,3 +83,38 @@ Starting values; confirm with stack high-water marks.
 
 ## Complexity Tracking
 None.
+
+## Size Review
+
+Measured with `idf.py size` / `idf.py size-components` on the same tree before
+(HEAD `8ff826a`, feature 001) and after this feature. Same target and
+optimisation settings; the new `sdkconfig.defaults` values only enable FATFS
+LFN/UTF-8, a larger URI limit and one more socket.
+
+| Component | Before | After | Delta | Note |
+|---|---:|---:|---:|---|
+| `web_player` | — | 19,366 B | new | embedded page/CSS/JS (12.8 KiB rodata) + handlers |
+| `wav_player` | — | 7,218 B | new | parser, reducer, tasks |
+| `sd_card` | — | 1,668 B | new | mount/unmount extracted from the check |
+| `audio_out` | — | 1,914 B | new | codec bring-up extracted from the check |
+| `check_storage` | 2,356 B | 2,034 B | -14% | now calls `sd_card` |
+| `check_audio` | 2,748 B | 1,468 B | -47% | now calls `audio_out` |
+| `check_wifi` | 3,208 B | 5,011 B | +56% | new `wifi_link` reconnect loop |
+| `hwc_core` | 3,047 B | 3,131 B | +2.8% | run hooks |
+
+Total image: 879,558 B → 970,496 B (+90,938 B, +10.3%). DIRAM: 109,048 B →
+109,554 B (+506 B). Justification: the feature is a new application (web UI +
+player); the two >5% component changes are the extracted shared drivers, where
+the code moved to `sd_card`/`audio_out` and the checks shrank.
+
+### Change description (for review)
+
+Adds an optional LAN web player (`CONFIG_WEB_PLAYER_ENABLE`, default `y`) that
+lists the FAT card, streams WAV files to the ES8311 speaker, pauses/resumes,
+shows progress and changes volume, and reprints `web_url` after every Wi-Fi
+reconnect. It extracts `sd_card` and `audio_out` from the 001 checks, adds
+before/after run hooks to `hwc_core`, and adds `wifi_link` with a 1-2-4-8-16-30 s
+capped backoff and C6-reset recovery. `sdkconfig.defaults` gains FATFS
+LFN/UTF-8, `HTTPD_MAX_URI_LEN=2048`, `HTTPD_MAX_REQ_HDR_LEN=1024` and
+`LWIP_MAX_SOCKETS=10`; an existing `sdkconfig` must be regenerated
+(`idf.py fullclean` or delete `sdkconfig`). No credential symbols are added.

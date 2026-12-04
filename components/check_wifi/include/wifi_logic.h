@@ -23,6 +23,13 @@ extern "C" {
 uint32_t hwc_wifi_backoff_delay_ms(uint32_t retry_index);
 
 /**
+ * @brief Long-lived reconnect backoff: 1, 2, 4, 8, 16, 30 s, then 30 s.
+ *
+ * @param[in] attempt Zero-based reconnect attempt; UINT32_MAX is accepted.
+ */
+uint32_t hwc_wifi_link_backoff_ms(uint32_t attempt);
+
+/**
  * @brief Decide whether another retry fits before the deadline.
  *
  * @param[in] retry_index Zero-based retry that just failed.

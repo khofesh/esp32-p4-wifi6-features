@@ -93,6 +93,15 @@ console commands are in
 
 History is disabled, so `wifi_set` and `wifi_erase` are never remembered.
 
+## Web player
+
+The same image can list the SD card and play WAV files from a browser on the
+LAN. After the boot self-test, the console prints
+`HWC:INFO web_url=http://<ip>/`. Enable it with `CONFIG_WEB_PLAYER_ENABLE`
+(default `y`) and see [`docs/web-player.md`](docs/web-player.md) for supported
+formats, the HTTP API and the no-authentication limitation. The self-test always
+takes priority: a `run` stops playback and releases the card and codec first.
+
 ## One-time secure storage setup
 
 Follow [`docs/provisioning.md`](docs/provisioning.md). The eFuse burn is permanent

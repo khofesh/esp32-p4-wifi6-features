@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SD Card Player</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header>
+    <h1>SD Card Player</h1>
+    <div id="link-status">Connecting…</div>
+  </header>
+  <main>
+    <div id="banner" class="banner hidden" role="alert"></div>
+
+    <nav class="crumbs" aria-label="Current folder">
+      <button id="up" type="button" hidden>Up</button>
+      <span id="path"></span>
+    </nav>
+
+    <table>
+      <thead>
+        <tr><th scope="col">Name</th><th scope="col">Size</th><th scope="col"></th></tr>
+      </thead>
+      <tbody id="entries"></tbody>
+    </table>
+    <p id="empty" class="empty hidden">This folder is empty.</p>
+
+    <section class="player" aria-label="Playback">
+      <div class="now">
+        <span id="state-label">Stopped</span>
+        <span id="now-file"></span>
+      </div>
+      <div class="progress"><div id="bar"></div></div>
+      <div class="time"><span id="elapsed">0:00</span> / <span id="total">0:00</span></div>
+      <div class="controls">
+        <button id="pause" type="button" hidden>Pause</button>
+        <button id="resume" type="button" hidden>Resume</button>
+        <button id="stop" type="button" disabled>Stop</button>
+        <label class="volume">Volume
+          <input id="volume" type="range" min="0" max="100" value="60">
+          <output id="volume-value">60</output>
+        </label>
+      </div>
+    </section>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>

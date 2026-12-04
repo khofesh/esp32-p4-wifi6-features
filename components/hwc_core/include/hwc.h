@@ -161,6 +161,16 @@ bool hwc_run_one(const char *name, hwc_run_t *out);
 /** Last completed run, or NULL before the first run. */
 const hwc_run_t *hwc_last_run(void);
 
+/**
+ * @brief Run hooks around the first check and the summary.
+ *
+ * `before` runs synchronously before the first check, `after` after the
+ * summary; both fire for every run including a single-check run. Passing NULL
+ * clears a hook.
+ */
+typedef void (*hwc_run_hook_fn)(hwc_trigger_t trigger, void *ctx);
+void hwc_set_run_hooks(hwc_run_hook_fn before, hwc_run_hook_fn after, void *ctx);
+
 /** Override the microsecond clock (host tests). Passing NULL restores default. */
 void hwc_runner_set_clock(uint64_t (*clock_us)(void));
 

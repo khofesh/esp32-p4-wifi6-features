@@ -18,7 +18,11 @@
 #include "hwc.h"
 #include "hwc_console.h"
 #include "nvs_flash.h"
+#include "sd_card.h"
 #include "sdkconfig.h"
+#include "wav_player.h"
+#include "web_player.h"
+#include "wifi_link.h"
 
 static const char *TAG = "app_main";
 
@@ -95,6 +99,35 @@ static void register_checks(void)
     hwc_register(&audio);
 }
 
+#if CONFIG_WEB_PLAYER_ENABLE
+static void on_ip(const esp_ip4_addr_t *ip)
+{
+    hwc_print_info("web_url=http://" IPSTR "/", IP2STR(ip));
+}
+
+static void web_before_run(hwc_trigger_t trigger, void *ctx)
+{
+    (void)trigger;
+    (void)ctx;
+    web_player_set_selftest(true);
+    wav_player_suspend();
+    wifi_link_suspend();
+    sd_card_unmount();
+}
+
+static void web_after_run(hwc_trigger_t trigger, void *ctx)
+{
+    (void)trigger;
+    (void)ctx;
+    if (sd_card_mount() != ESP_OK) {
+        ESP_LOGW(TAG, "card remount after self-test failed");
+    }
+    wifi_link_resume();
+    wav_player_release();
+    web_player_set_selftest(false);
+}
+#endif
+
 void app_main(void)
 {
     hwc_print_info("proto=1");
@@ -124,10 +157,34 @@ void app_main(void)
 
     register_checks();
 
+#if CONFIG_WEB_PLAYER_ENABLE
+    hwc_set_run_hooks(web_before_run, web_after_run, NULL);
+#endif
+
     hwc_run_t run;
     if (hwc_run_all(HWC_TRIGGER_BOOT, &run)) {
         hwc_print_info("stack_hwm task=main bytes=%u", (unsigned)uxTaskGetStackHighWaterMark(NULL));
     }
+
+#if CONFIG_WEB_PLAYER_ENABLE
+#if !CONFIG_HWC_CHECK_WIFI
+    if (wifi_hosted_init_once() == ESP_OK) {
+        wifi_hosted_refresh_fw_version();
+    }
+#endif
+    if (wav_player_start() != ESP_OK) {
+        ESP_LOGE(TAG, "WAV player start failed");
+    }
+    if (sd_card_mount() != ESP_OK) {
+        ESP_LOGW(TAG, "SD card not mounted; web player will retry");
+    }
+    if (web_player_start() != ESP_OK) {
+        ESP_LOGE(TAG, "web player start failed");
+    }
+    if (wifi_link_start(on_ip) != ESP_OK) {
+        ESP_LOGE(TAG, "Wi-Fi link start failed");
+    }
+#endif
 
     // hwc_console_start() prints HWC:READY only after the console UART driver
     // is installed, so a harness cannot lose the first command in the gap.

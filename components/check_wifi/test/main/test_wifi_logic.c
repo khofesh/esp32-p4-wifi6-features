@@ -15,6 +15,18 @@ TEST_CASE("backoff schedule is 500, 1000, 2000, 4000, 4000 ms", "[wifi][logic]")
     TEST_ASSERT_EQUAL_UINT32(4000, hwc_wifi_backoff_delay_ms(9));
 }
 
+TEST_CASE("link backoff is 1, 2, 4, 8, 16, 30 s and caps at 30 s", "[wifi][logic]")
+{
+    TEST_ASSERT_EQUAL_UINT32(1000, hwc_wifi_link_backoff_ms(0));
+    TEST_ASSERT_EQUAL_UINT32(2000, hwc_wifi_link_backoff_ms(1));
+    TEST_ASSERT_EQUAL_UINT32(4000, hwc_wifi_link_backoff_ms(2));
+    TEST_ASSERT_EQUAL_UINT32(8000, hwc_wifi_link_backoff_ms(3));
+    TEST_ASSERT_EQUAL_UINT32(16000, hwc_wifi_link_backoff_ms(4));
+    TEST_ASSERT_EQUAL_UINT32(30000, hwc_wifi_link_backoff_ms(5));
+    TEST_ASSERT_EQUAL_UINT32(30000, hwc_wifi_link_backoff_ms(1000));
+    TEST_ASSERT_EQUAL_UINT32(30000, hwc_wifi_link_backoff_ms(UINT32_MAX));
+}
+
 TEST_CASE("retry stops at the configured count and at the deadline", "[wifi][logic]")
 {
     uint32_t delay = 0;
