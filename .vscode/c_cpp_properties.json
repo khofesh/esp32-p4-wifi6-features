@@ -1,0 +1,25 @@
+{
+  "configurations": [
+    {
+      "name": "ESP-IDF (esp32p4)",
+      "compileCommands": "${workspaceFolder}/build/compile_commands.json",
+      "compilerPath": "${env:HOME}/.espressif/tools/riscv32-esp-elf/esp-15.2.0_20251204/riscv32-esp-elf/bin/riscv32-esp-elf-gcc",
+      "includePath": [
+        "${workspaceFolder}/main",
+        "${workspaceFolder}/components/**",
+        "${workspaceFolder}/build/config",
+        "${env:HOME}/.espressif/v6.1/esp-idf/components/**"
+      ],
+      "browse": {
+        "path": [
+          "${workspaceFolder}",
+          "${env:HOME}/.espressif/v6.1/esp-idf/components"
+        ],
+        "limitSymbolsToIncludedHeaders": true
+      },
+      "cStandard": "gnu23",
+      "cppStandard": "gnu++23"
+    }
+  ],
+  "version": 4
+}

@@ -23,6 +23,7 @@ jobs:
           idf.py -DSDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.ci" set-target esp32p4 build
           python tools/check_no_secrets.py --sdkconfig sdkconfig --elf build/hw_verify.elf
 
+      # Includes the feature 002 host tests: wav_player and web_player.
       - name: Host unit tests
         shell: bash
         run: |
@@ -33,6 +34,7 @@ jobs:
             (cd "$app" && idf.py --preview set-target linux build && ./build/*.elf)
           done
 
+      # Includes the feature 002 test apps: sd_card, audio_out, wav_player, web_player.
       - name: Build target test apps
         shell: bash
         run: |

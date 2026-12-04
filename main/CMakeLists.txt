@@ -12,7 +12,8 @@ idf_component_register(
     INCLUDE_DIRS "."
     PRIV_REQUIRES hwc_core hwc_console board_esp32p4_wifi6 cred_store
                    check_storage check_wifi check_audio
-                   nvs_flash esp_common freertos
+                   web_player wav_player sd_card
+                   nvs_flash esp_common freertos esp_netif
 )
 
 target_compile_options(${COMPONENT_LIB} PRIVATE -Werror)

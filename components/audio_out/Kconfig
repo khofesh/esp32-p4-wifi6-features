@@ -1,0 +1,11 @@
+menu "Audio output"
+
+    config HWC_AUDIO_VOLUME
+        int "Output volume (0-100)"
+        range 0 100
+        default 60
+        help
+            Default volume for the audio check and the WAV player. The player
+            keeps a runtime value until reboot.
+
+endmenu

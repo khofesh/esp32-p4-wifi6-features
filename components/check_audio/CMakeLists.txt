@@ -11,9 +11,7 @@ else()
     idf_component_register(
         SRCS "hwc_tone.c" "check_audio.c"
         INCLUDE_DIRS "include"
-        PRIV_REQUIRES hwc_core board_esp32p4_wifi6 esp_driver_i2c esp_driver_i2s
-                       esp_driver_gpio espressif__esp_codec_dev esp_timer
-                       esp_common
+        PRIV_REQUIRES hwc_core audio_out esp_common
     )
     target_compile_options(${COMPONENT_LIB} PRIVATE -Werror)
 endif()

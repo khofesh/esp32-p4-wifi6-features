@@ -79,6 +79,16 @@ static registry_entry_t s_registry[HWC_MAX_CHECKS] = {
 static hwc_run_t s_last_run;
 static bool s_have_last_run;
 static uint32_t s_run_id;
+static hwc_run_hook_fn s_before_hook;
+static hwc_run_hook_fn s_after_hook;
+static void *s_hook_ctx;
+
+void hwc_set_run_hooks(hwc_run_hook_fn before, hwc_run_hook_fn after, void *ctx)
+{
+    s_before_hook = before;
+    s_after_hook = after;
+    s_hook_ctx = ctx;
+}
 
 static uint64_t default_clock_us(void)
 {
@@ -168,6 +178,9 @@ static void run_selector(const int *indices, size_t count, hwc_trigger_t trigger
     run.trigger = trigger;
 
     uint64_t start = s_clock_us();
+    if (s_before_hook != NULL) {
+        s_before_hook(trigger, s_hook_ctx);
+    }
     for (size_t i = 0; i < count; i++) {
         const registry_entry_t *entry = &s_registry[indices[i]];
         run.check_names[i] = entry->name;
@@ -179,6 +192,9 @@ static void run_selector(const int *indices, size_t count, hwc_trigger_t trigger
     run.total_ms = (uint32_t)((total_us + 999) / 1000);
 
     hwc_print_summary(&run);
+    if (s_after_hook != NULL) {
+        s_after_hook(trigger, s_hook_ctx);
+    }
 
     s_last_run = run;
     s_have_last_run = true;

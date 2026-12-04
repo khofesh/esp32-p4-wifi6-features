@@ -46,6 +46,24 @@ uint32_t hwc_wifi_backoff_delay_ms(uint32_t retry_index)
     }
 }
 
+uint32_t hwc_wifi_link_backoff_ms(uint32_t attempt)
+{
+    switch (attempt) {
+    case 0:
+        return 1000;
+    case 1:
+        return 2000;
+    case 2:
+        return 4000;
+    case 3:
+        return 8000;
+    case 4:
+        return 16000;
+    default:
+        return 30000;
+    }
+}
+
 bool hwc_wifi_retry_allowed(uint32_t retry_index, uint32_t max_retry, uint32_t elapsed_ms,
                             uint32_t deadline_ms, uint32_t *delay_ms)
 {

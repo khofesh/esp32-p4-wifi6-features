@@ -44,6 +44,16 @@ CONFIG_WIFI_RMT_NVS_ENABLED=n
 CONFIG_ESP_CONSOLE_UART_DEFAULT=y
 CONFIG_FATFS_VFS_FSTAT_BLKSIZE=4096
 
+# Web player: long UTF-8 FAT names, a 2 KiB URI limit for percent-encoded
+# paths, and enough sockets for three browsers plus the Wi-Fi link.
+CONFIG_FATFS_LFN_HEAP=y
+CONFIG_FATFS_API_ENCODING_UTF_8=y
+CONFIG_HTTPD_MAX_URI_LEN=2048
+CONFIG_HTTPD_MAX_REQ_HDR_LEN=1024
+CONFIG_LWIP_MAX_SOCKETS=10
+# These defaults do not update an existing sdkconfig: run idf.py fullclean or
+# delete sdkconfig once after pulling this change.
+
 # Watchdogs stay enabled (Constitution VI, FR-004).
 CONFIG_ESP_TASK_WDT_EN=y
 CONFIG_ESP_INT_WDT=y

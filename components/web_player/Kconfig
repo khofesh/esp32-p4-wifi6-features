@@ -1,0 +1,18 @@
+menu "Web Player"
+
+    config WEB_PLAYER_ENABLE
+        bool "Enable the SD card web player"
+        default y
+        help
+            Starts the LAN web server after the boot self-test run. Disabling
+            removes the page, the player and the reconnect loop from the image.
+
+    config WEB_PLAYER_PORT
+        int "HTTP port"
+        range 1 65535
+        default 80
+        help
+            Port the web player listens on. The URL printed on the console
+            uses port 80; change it here only for development.
+
+endmenu

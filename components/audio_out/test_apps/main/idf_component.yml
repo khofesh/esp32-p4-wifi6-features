@@ -1,0 +1,6 @@
+## Test-app dependencies. Pinned to the same lanes as the firmware.
+dependencies:
+  idf:
+    version: ">=6.1,<6.2"
+  espressif/esp_codec_dev:
+    version: ">=1.5,<2.0"
