@@ -79,6 +79,7 @@ independently.
 - [ ] T017 Implement `wifi_link` in `components/check_wifi/wifi_link.c` + `components/check_wifi/include/wifi_link.h`: `esp_err_t wifi_link_start(void (*on_ip)(const esp_ip4_addr_t *ip))`, `void wifi_link_suspend(void)`, `void wifi_link_resume(void)`; event-driven on `WIFI_EVENT_STA_DISCONNECTED`/`IP_EVENT_STA_GOT_IP`, one-shot `esp_timer` with `hwc_wifi_link_backoff_ms`, credentials re-read via `cred_store_apply_to_wifi_config()` on every attempt, reset attempt counter on got-IP, no reconnects while suspended; `wifi_link_resume()` resets the attempt counter and calls `esp_wifi_connect()` immediately, because the Wi-Fi check always ends disconnected (research R11); add `wifi_link.c` to target SRCS in `components/check_wifi/CMakeLists.txt`
 - [ ] T017a Handle C6 co-processor reset in `components/check_wifi/wifi_link.c`: via `ESP_HOSTED_EVENT` (`esp_hosted_event.h`): on `ESP_HOSTED_EVENT_TRANSPORT_DOWN`/`_FAILURE` mark the link down and cancel the reconnect timer; on `ESP_HOSTED_EVENT_CP_INIT` (log `coproc_reset reason=%d` from `esp_hosted_event_init_t`) or `_TRANSPORT_UP`, re-apply the station config from `cred_store`, call `esp_wifi_start()` and resume the `hwc_wifi_link_backoff_ms` schedule (bounded, cap 30 s); if `esp_wifi_start()` fails, retry on the same schedule. Verify on target by resetting the C6 (`esp_hosted_cp_gpio_reset_pin` or power-cycling) while playing (Constitution VI)
 - [ ] T018 Re-run `pytest_hw_verify.py` against the refactored firmware and confirm storage, wifi and audio results are unchanged (plan Risks)
+- [ ] T018a [P] Add target test app `components/sd_card/test_apps/`: `sd_card_ensure` on an unmounted card mounts it; `sd_card_ensure` on a mounted card succeeds; a task holding `sd_card_lock` delays `sd_card_unmount` until `sd_card_unlock`; unmount, remount; prints pass/fail per step
 
 **Checkpoint**: Feature 001 self-test still passes; shared components and hooks ready
 
@@ -94,7 +95,7 @@ independently.
 
 - [ ] T019 [P] [US1] Write `components/web_player/test/main/test_wp_path.c`: accepted `/`, `/music/a.wav`, UTF-8 names with spaces; rejected per `data-model.md` "Path rules" (no leading `/`, `.`/`..` segment, empty segment, `\`, `:`, control chars, > 511 bytes after decoding); percent-decoding incl. `%2F`, invalid `%zz`, `%00`; join with mount point
 - [ ] T020 [P] [US1] Write `components/web_player/test/main/test_wp_json.c`: string escaping of `"`, `\`, control chars as `\u00XX`, UTF-8 passed through; entry formatting for a folder and a file per `data-model.md` Card Entry; error object format per contracts/http-api.md "Errors"; output truncation returns an error instead of overflowing
-- [ ] T021 [P] [US1] Write `test_wp_entry_filter` cases in `components/web_player/test/main/test_wp_path.c` for pure helpers `wp_is_hidden(name, attrib)` and `wp_is_playable(name, is_dir)`
+- [ ] T021 [P] [US1] Write `components/web_player/test/main/test_wp_filter.c` for pure helpers `wp_is_hidden(name, attrib)` and `wp_is_playable(name, is_dir)`
 
 ### Implementation for User Story 1
 
@@ -108,8 +109,7 @@ independently.
 - [ ] T029 [US1] Write listing logic in `components/web_player/www/app.js`: `fetch('/api/list?path=' + encodeURIComponent(p))`, client-side sort (folders first, then name), human-readable sizes (B/KB/MB/GB), folder click → navigate, Up → parent (never above `/`), `sd_unavailable` → "SD card not available" banner, other errors → their `message`; keep current path in `location.hash`
 - [ ] T030 [US1] Wire startup in `main/app_main.c` under `#if CONFIG_WEB_PLAYER_ENABLE`, after `hwc_run_all(HWC_TRIGGER_BOOT, ...)` and before `hwc_console_start()` (research R13): if `!CONFIG_HWC_CHECK_WIFI`, call `wifi_hosted_init_once()` first; `sd_card_mount()` (log failure, continue), `web_player_start()`, `wifi_link_start(on_ip)` where `on_ip` prints `hwc_print_info("web_url=http://" IPSTR "/", ...)` on every (re)connect (FR-001, FR-005, contracts "Serial"); add `web_player`, `sd_card`, `check_wifi` to `main/CMakeLists.txt` REQUIRES
 - [ ] T031 [US1] Register hwc run hooks in `main/app_main.c`: before-run calls `web_player_set_selftest(true)`, `wifi_link_suspend()`, `sd_card_unmount()`; after-run calls `sd_card_mount()`, `wifi_link_resume()`, `web_player_set_selftest(false)` (research R6)
-- [ ] T032 [US1] Add target test app `components/web_player/test_apps/` (structure of `components/check_storage/test_apps/`): mounts the card via `sd_card`, starts `web_player`, and checks `GET /api/list?path=/` returns 200 JSON and `path=/../x` returns 400 using `esp_http_client` against `127.0.0.1`
-- [ ] T033 [P] [US1] Add target test app `components/sd_card/test_apps/`: mount, `sd_card_ensure` on a mounted card, unmount, remount; prints pass/fail per step
+- [ ] T032 [US1] Add target test app `components/web_player/test_apps/` (structure of `components/check_storage/test_apps/`): mounts the card via `sd_card`, starts `web_player`, and checks `GET /api/list?path=/` returns 200 JSON and `path=/../x` returns 400, and `DELETE /api/list`, `PUT /api/list` and `POST /api/upload` return 404 or 405 (FR-014), using `esp_http_client` against `127.0.0.1`
 
 **Checkpoint**: US1 works standalone — browse the card from a browser, URL printed on (re)connect
 
@@ -196,7 +196,7 @@ independently.
 - [ ] T062 Add the new host test projects (`components/wav_player/test`, `components/web_player/test`) and test apps (`components/{sd_card,audio_out,wav_player,web_player}/test_apps`) to `.github/workflows/build.yml`
 - [ ] T063 Build with `CONFIG_WEB_PLAYER_ENABLE=n`, with `CONFIG_HWC_CHECK_AUDIO=n`, and with `CONFIG_HWC_CHECK_WIFI=n` to confirm all three configurations compile cleanly with `-Werror`
 - [ ] T064 Run all host tests and build all test apps per `specs/002-sd-wav-web-player/quickstart.md` "Build and test"
-- [ ] T065 Execute quickstart scenarios 1–12 on hardware; record results and measured stack high-water marks; adjust task stack sizes in `components/wav_player/player.c` and `components/web_player/http.c` if margins are < 1 KiB
+- [ ] T065 Execute quickstart scenarios 1–13 on hardware; record results and measured stack high-water marks; adjust task stack sizes in `components/wav_player/player.c` and `components/web_player/http.c` if margins are < 1 KiB
 - [ ] T065a Run `clang-format --dry-run --Werror` (repo `.clang-format`) on all new/changed `.c`/`.h` files under `components/{sd_card,audio_out,wav_player,web_player,check_wifi,check_storage,check_audio,hwc_core}` and `main/`; fix violations
 - [ ] T065b Run `idf.py size-components` before and after the feature; record any component whose footprint changes by more than 5%, with a justification, in `specs/002-sd-wav-web-player/plan.md` under a new "Size Review" heading
 - [ ] T065c Draft the change description noting the `sdkconfig.defaults` additions from T001 (constitution "Development Workflow")
@@ -225,7 +225,8 @@ independently.
 
 ### Key Task Dependencies
 
-- T011 → T012, T025, T026, T039; T013 → T014, T039; T015 → T031; T016 → T017 → T030
+- T011 → T012, T018a, T025, T026, T039; T013 → T014, T039; T015 → T031; T016 → T017 → T017a → T030
+- T065 → T065a, T065b, T065c → T066
 - T022, T023, T024 → T025 → T026 → T027 → T030 → T031
 - T036, T037 → T038 → T039 → T040 → T041 → T043 → T045 → T046
 - T050 → T051 → T052 → T053; T055 → T056 → T057 → T058
@@ -243,12 +244,13 @@ T002 sd_card skeleton | T003 audio_out skeleton | T004 wav_player skeleton | T00
 ```text
 T009 hook tests | T010 backoff tests
 then: T011 sd_card | T013 audio_out | T015 hooks | T016 backoff  (different components)
+then: T018a sd_card test app
 ```
 
 ### User Story 1
 ```text
 T019 path tests | T020 json tests | T021 filter tests
-T022 path.c | T023 json.c | T028 index.html + style.css | T033 sd_card test app
+T022 path.c | T023 json.c | T028 index.html + style.css
 ```
 
 ### User Story 2

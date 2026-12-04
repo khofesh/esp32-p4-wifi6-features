@@ -19,6 +19,7 @@
 - **Decision**: FatFs `f_opendir`/`f_readdir`; `CONFIG_FATFS_API_ENCODING_UTF_8=y`.
 - **Rationale**: FR-013 needs the `AM_HID`/`AM_SYS` attributes, which `readdir()` does not expose. UTF-8 is needed for non-ASCII names.
 - **Limit**: `FF_LFN_BUF` is 255 bytes (about 85 CJK characters). Longer names are expected to be unusable; skip and log them. To verify on target.
+- **Config**: Requires `CONFIG_FATFS_LFN_HEAP=y`; the IDF default is no LFN (8.3 names only), and UTF-8 encoding has no effect without it.
 - **Alternatives**: POSIX `readdir` with name-only filtering: misses hidden/system attributes.
 
 ## R5. Card presence and re-insertion
