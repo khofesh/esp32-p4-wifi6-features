@@ -31,3 +31,4 @@ API and states: [contracts/http-api.md](contracts/http-api.md), [data-model.md](
 | 10 | Two browsers plus one phone; change volume | States converge within 3 s | FR-003, FR-025, FR-026 |
 | 11 | `curl 'http://<ip>/api/list?path=/../x'` | 400 `bad_path` | FR-015 |
 | 12 | 1 hour mixed use; check logged stack high-water marks | Responsive | SC-006 |
+| 13 | Reset the C6 while playing | Audio continues; `coproc_reset` logged; URL reprinted after reconnect | FR-005, Constitution VI |

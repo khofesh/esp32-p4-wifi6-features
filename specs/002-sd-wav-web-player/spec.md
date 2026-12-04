@@ -147,8 +147,9 @@ total time matches. Change the volume and confirm the loudness changes audibly.
 - Wi-Fi fails to connect at boot (e.g., the router is off): the board keeps retrying, and the page
   becomes reachable once it connects, without a reboot.
 - Folders with many entries (e.g., 500 files): the listing still loads, within 5 seconds.
-- File names with spaces, non-ASCII characters (e.g., Chinese or accented names) or very long
-  names: they are shown correctly and can be played.
+- File names with spaces, non-ASCII characters (e.g., Chinese or accented names) or long names up
+  to 255 UTF-8 bytes: they are shown correctly and can be played. Longer names are left out of the
+  listing and logged on the serial console.
 - Hidden or system entries on the card (e.g., "System Volume Information", names starting with
   "."): they are hidden from the listing.
 - A request uses a path that points outside the card (e.g., containing `..`): it is rejected and

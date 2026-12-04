@@ -22,7 +22,7 @@
 - **Alternatives**: POSIX `readdir` with name-only filtering: misses hidden/system attributes.
 
 ## R5. Card presence and re-insertion
-- **Decision**: Keep the card mounted. Before a listing or Play, `sdmmc_get_status()`; on failure unmount and remount once. A read error during playback stops with "SD card not available".
+- **Decision**: Keep the card mounted. Before a listing or Play, mount if unmounted; otherwise `sdmmc_get_status()` and on failure unmount and remount once. A lock keeps the card mounted while a listing or read is in progress; unmount waits for it. A read error during playback stops with "SD card not available".
 - **Rationale**: Satisfies FR-016 without a detect task.
 - **Risk**: Slot 0 shares the SDMMC controller with the C6 link (slot 1). Remount under hosted traffic must be verified on target.
 - **Alternatives**: Mount per request: slow, conflicts with an open playback file.
@@ -54,7 +54,7 @@
 ## R11. Wi-Fi reconnect
 - **Decision**: `wifi_link` in `check_wifi`: event-driven, one-shot `esp_timer` backoff 1, 2, 4, 8, 16, 30 s (cap 30), credentials re-read from `cred_store` on each attempt. Suspended during self-test runs.
 - **Rationale**: FR-005 and Constitution VI. Re-reading picks up `wifi_set`/`wifi_erase`.
-- **Limit**: Co-processor reset recovery is not covered.
+- **Co-processor reset**: `ESP_HOSTED_EVENT_TRANSPORT_DOWN`/`_FAILURE` pause reconnects; `ESP_HOSTED_EVENT_CP_INIT`/`_TRANSPORT_UP` restart Wi-Fi and resume the capped backoff (Constitution VI). Whether `esp_wifi_init` must also be repeated after a C6 reset is to be verified on target.
 - **Alternatives**: Raising the check's retry limit: contradicts FR-005.
 
 ## R12. Request protection

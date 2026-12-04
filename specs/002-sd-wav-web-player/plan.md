@@ -79,7 +79,7 @@ Starting values; confirm with stack high-water marks.
 - Refactoring the checks: re-run `pytest_hw_verify.py` afterwards.
 - `CONFIG_HWC_AUDIO_VOLUME` must remain defined when the audio check is disabled.
 - `sdkconfig.defaults` changes do not update an existing `sdkconfig`; regenerate it.
-- Very long non-ASCII names may not meet the spec's edge case (research R4).
+- Names longer than 255 UTF-8 bytes (about 85 CJK characters) are skipped and logged (spec edge case, research R4).
 
 ## Complexity Tracking
 None.

@@ -34,7 +34,7 @@ Reject: not starting with `/`; `.` or `..` segment; empty segment (except root `
 | volume | 0-100, default `CONFIG_HWC_AUDIO_VOLUME`, kept until reboot |
 | error | code + message, only in `error` |
 | selftest | bool |
-| card | bool, last known availability |
+| card | bool, `sd_card_is_mounted()` at read time (not stored by the player). Can stay true after removal until the next listing or Play detects it |
 
 ### Transitions
 | From | Event | To |
