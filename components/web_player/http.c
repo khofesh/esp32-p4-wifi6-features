@@ -197,17 +197,12 @@ static esp_err_t list_get(httpd_req_t *req)
     }
 
     char decoded[WP_PATH_MAX];
-    size_t query_len = httpd_req_get_url_query_len(req);
-    if (query_len == 0) {
+    const char *query = strchr(req->uri, '?');
+    if (query == NULL) {
         snprintf(decoded, sizeof(decoded), "/");
     } else {
-        char query[LIST_QUERY_MAX];
         char raw[LIST_QUERY_MAX];
-        if (query_len + 1 > sizeof(query) ||
-            httpd_req_get_url_query_str(req, query, sizeof(query)) != ESP_OK) {
-            return send_error(req, "400 Bad Request", "bad_request", "Query too long");
-        }
-        if (httpd_query_key_value(query, "path", raw, sizeof(raw)) != ESP_OK) {
+        if (httpd_query_key_value(query + 1, "path", raw, sizeof(raw)) != ESP_OK) {
             snprintf(decoded, sizeof(decoded), "/");
         } else if (wp_path_decode(raw, decoded, sizeof(decoded)) != ESP_OK ||
                    !wp_path_valid(decoded)) {
@@ -342,7 +337,9 @@ esp_err_t web_player_start(void)
     httpd_config_t config = HTTPD_DEFAULT_CONFIG();
     config.server_port = CONFIG_WEB_PLAYER_PORT;
     config.max_uri_handlers = 10;
-    config.stack_size = 8192;
+    // The listing frame plus httpd/send paths needs more than the 8 KiB
+    // initial value; 16 KiB leaves room for a 500-entry stream.
+    config.stack_size = 16384;
     config.task_priority = 3;
     config.core_id = 0;
     config.lru_purge_enable = true;

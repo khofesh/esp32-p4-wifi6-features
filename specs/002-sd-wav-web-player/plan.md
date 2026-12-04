@@ -72,7 +72,7 @@ Starting values; confirm with stack high-water marks.
 |---|---|---|---|---|
 | player (commands + codec writer) | 6 KiB | 5 | 1 | Audio deadline |
 | player reader | 6 KiB | 4 | 1 | FATFS reads, below writer |
-| httpd | 8 KiB | 3 | 0 | Listing and JSON |
+| httpd | 16 KiB | 3 | 0 | Listing and JSON (8 KiB measured too tight) |
 
 ## Risks
 - Card remount while the C6 link shares the SDMMC controller (research R5): prototype first.
