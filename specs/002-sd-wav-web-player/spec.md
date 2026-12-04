@@ -20,6 +20,15 @@ This feature builds on feature `001-sd-audio-wifi-test`. It reuses three capabil
 verifies: mounting the SD card, joining Wi-Fi and playing audio on the speaker. It turns them into
 an interactive end-to-end demo.
 
+## Clarifications
+
+### Session 2026-12-04
+
+- Q: If the `run` console command (feature 001 self-test) is typed while a WAV file is playing, what happens? → A: Playback stops, the self-test runs, then web commands are accepted again; the player stays "Stopped".
+- Q: If the SD card is removed and re-inserted while the board is running, is it picked up without a reboot? → A: Yes; the next page load or refresh tries the card again and shows its contents.
+- Q: If Wi-Fi fails at boot or drops later, how long does the board keep reconnecting for the web player? → A: Indefinitely, with increasing delays capped at 30 s; the address is printed again on each reconnect.
+- Q: Are all the WAV files on the card 16-bit uncompressed PCM at 48 kHz or lower? → A: Yes, or any that are not will be converted on a computer; the supported formats stay as written.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Browse SD Card Contents from a Browser (Priority: P1)
@@ -131,8 +140,12 @@ total time matches. Change the volume and confirm the loudness changes audibly.
 
 - The SD card is removed while a file is playing: playback stops, the page shows "SD card not
   available", and the board does not crash or reboot.
+- The SD card is inserted again (or inserted after boot): the next page load or refresh shows its
+  contents without a reboot. Playback does not resume automatically.
 - Wi-Fi drops while a file is playing: playback continues uninterrupted, and the page works again
   once Wi-Fi reconnects.
+- Wi-Fi fails to connect at boot (e.g., the router is off): the board keeps retrying, and the page
+  becomes reachable once it connects, without a reboot.
 - Folders with many entries (e.g., 500 files): the listing still loads, within 5 seconds.
 - File names with spaces, non-ASCII characters (e.g., Chinese or accented names) or very long
   names: they are shown correctly and can be played.
@@ -146,8 +159,10 @@ total time matches. Change the volume and confirm the loudness changes audibly.
   and every page converges to the same state.
 - Play is pressed repeatedly in quick succession: only one file plays at a time, with no
   overlapping audio.
-- The hardware self-test from feature 001 is running: the web player does not accept playback
-  commands until the self-test has finished.
+- The hardware self-test from feature 001 is running (at boot or via the `run` console command):
+  the web player does not accept playback commands until the self-test has finished.
+- `run` is typed while a file is playing or paused: playback stops before the self-test starts, and
+  the player stays "Stopped" afterwards.
 
 ## Requirements *(mandatory)*
 
@@ -157,6 +172,10 @@ total time matches. Change the volume and confirm the loudness changes audibly.
 
 - **FR-001**: Once connected to Wi-Fi, the board MUST serve a web page reachable from browsers on
   the same local network, and MUST print its address on the serial console.
+- **FR-005**: While the web player is enabled, the board MUST keep trying to connect or reconnect
+  to Wi-Fi indefinitely, with increasing delays of at most 30 seconds between attempts, and MUST
+  print the web address again after each reconnect. The feature 001 Wi-Fi check keeps its own
+  retry limit.
 - **FR-002**: The page MUST work in current versions of common desktop and mobile browsers
   (Chrome, Firefox, Safari, Edge) without plugins or an internet connection. All page assets MUST
   be served by the board itself.
@@ -177,6 +196,9 @@ total time matches. Change the volume and confirm the loudness changes audibly.
   rename or download files.
 - **FR-015**: Any request with a path that leads outside the SD card's folder tree MUST be rejected.
 
+- **FR-016**: If the card is unavailable, each page load or refresh MUST try the card again, so that
+  an inserted or re-inserted card is usable without a reboot.
+
 **Playback**
 
 - **FR-020**: Users MUST be able to Play, Pause, Resume and Stop a selected `.wav` file. Audio MUST
@@ -196,6 +218,10 @@ total time matches. Change the volume and confirm the loudness changes audibly.
 - **FR-027**: When playback stops, finishes or fails, the speaker amplifier MUST be switched off.
 - **FR-028**: Playback MUST continue uninterrupted if Wi-Fi disconnects or the browser page is
   closed.
+
+- **FR-029**: The feature 001 self-test MUST take priority over the web player: it MUST stop any
+  playing or paused file before it starts, and the player MUST reject playback commands with a
+  "self-test running" message until it finishes. Playback MUST NOT resume automatically.
 
 **Robustness & Security**
 
@@ -239,9 +265,10 @@ total time matches. Change the volume and confirm the loudness changes audibly.
 
 - The `.wav` files the user "already added" are on the SD card inserted in the board. They are not
   bundled into the firmware. The card is FAT-formatted, the same as in feature 001.
-- The existing `.wav` files are uncompressed PCM, 16-bit, mono or stereo, at common sample rates
-  (8–48 kHz). Other encodings (24/32-bit, float, ADPCM, µ-law) are out of scope and get a clear
-  "unsupported" message.
+- The `.wav` files to be played are uncompressed PCM, 16-bit, mono or stereo, at the sample rates
+  in FR-021. The user converts any file that is not on a computer. Other encodings (24/32-bit,
+  float, ADPCM, µ-law) and higher sample rates are out of scope and get a clear "unsupported"
+  message.
 - "Play" means playing on the board's speaker. Streaming audio to the browser for playback on the
   user's device is out of scope.
 - The board joins Wi-Fi using the station credentials configured for feature 001. Running its own
