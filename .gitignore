@@ -25,7 +25,6 @@ __pycache__/
 Thumbs.db
 *.tmp
 *.swp
-.vscode/
 .idea/
 
 # Keep dependencies.lock committed on purpose (Constitution I).
