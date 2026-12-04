@@ -77,6 +77,18 @@ HWC:RESULT run=2 check=wifi result=PASS duration_ms=4210 reason=none detail="ip=
 
 Exit the monitor with Ctrl-].
 
+### Web player address
+
+After provisioning and a reboot, the boot log also prints the web player URL:
+
+```text
+HWC:INFO web_url=http://192.168.x.x/
+```
+
+Open it from a browser on the same LAN. See
+[`web-player.md`](web-player.md) for flash/provision steps, the HTTP API,
+supported WAV formats and troubleshooting when the URL is missing.
+
 ### Erasing
 
 ```text
